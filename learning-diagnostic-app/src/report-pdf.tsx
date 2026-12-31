@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Document, Font, Image, Page, StyleSheet, Text, View, pdf } from '@react-pdf/renderer';
 import { gradeName } from './api';
-import { counts, day, facts, KIND, RESULT, SOURCE, type Report } from './report-model';
+import { counts, day, facts, kindName, RESULT, SOURCE, type Report } from './report-model';
 import body from './fonts/figtree-400.ttf?url';
 import bold from './fonts/figtree-700.ttf?url';
 import display from './fonts/fraunces-600.ttf?url';
@@ -40,7 +40,8 @@ function Pdf({ r, logo }: { r: Report; logo: string }) {
       <View style={s.sec}><View wrap={false}><H2 n={5} t="Skills in detail" /><Text style={s.note}>{counts(r)} Each square is one counted question. A filled square is a correct answer.</Text>
         <View style={s.tr}><Text style={[s.c1, s.th]}>Skill</Text><Text style={[{ width: 150 }, s.th]}>Correct answers</Text><Text style={[s.c3, s.th]}>Result</Text></View></View>
         {f.breakdown.map(b => b.skills.map((k, i) => <View key={k.skillId} wrap={false}>{i === 0 && <Text style={s.h3}>{b.domain}</Text>}<View style={s.tr}><Text style={s.c1}>{k.name} <Text style={{ color: C.muted, fontSize: 9 }}>({gradeName(k.grade)})</Text></Text><View style={s.c2}>{k.outOf ? <><Pips n={k.correct} of={k.outOf} /><Text>{k.correct} of {k.outOf}</Text></> : <Text>None counted</Text>}</View><Text style={[s.c3, s.b]}>{RESULT[k.classification]}</Text></View></View>))}
-        {f.kinds.length > 1 && <View wrap={false}><H3>By kind of question</H3>{f.kinds.map(k => <View key={k.kind} style={s.tr}><Text style={s.c1}>{KIND[k.kind]}</Text><View style={[s.c2, { width: 258 }]}><Pips n={k.correct} of={k.outOf} /><Text>{k.correct} of {k.outOf}</Text></View></View>)}</View>}
+        {f.kinds.length > 1 && <View wrap={false}><H3>By kind of question</H3>{f.kinds.map(k => <View key={k.kind} style={s.tr}><Text style={s.c1}>{kindName(r, k.kind)}</Text><View style={[s.c2, { width: 258 }]}><Pips n={k.correct} of={k.outOf} /><Text>{k.correct} of {k.outOf}</Text></View></View>)}</View>}
+        {f.writing?.filter(w => w.scores).map((w, i) => <View key={i}><H3>Writing sample</H3><Text style={s.note}>A reviewer read this {w.words}-word sample and scored each part from 1 (just starting) to 4 (strong for this grade range).{w.assisted ? ' The family told us that an adult helped with it.' : ''} The task was: {w.prompt}</Text>{w.scores!.map(c => <View key={c.name} style={s.tr} wrap={false}><Text style={s.c1}><Text style={s.b}>{c.name}. </Text>{c.means}</Text><View style={[s.c2, { width: 130 }]}><Pips n={c.score} of={4} /><Text>{c.score ? `${c.score} of 4` : 'Not scored'}</Text></View></View>)}{w.comment ? <Text style={{ marginTop: 4 }}>{w.comment}</Text> : null}</View>)}
         {r.patterns.length > 0 && <><H3>Patterns confirmed by the reviewer</H3><Bullets xs={r.patterns} /></>}
         <Text style={[s.note, { marginTop: 6 }]}>Secure needs several correct answers in more than one kind of question. Developing and Beginning to develop show learning in progress. A learning priority is an earlier skill to support first. Not taught yet is never counted as a gap.</Text></View>
       <View style={s.sec}><H2 n={6} t="Foundational gaps" />{t.gaps.length ? t.gaps.map((g, i) => <View key={i} style={s.p} wrap={false}><Text style={s.b}>{g.skill}</Text><Text>{g.why}</Text></View>) : <Text>No foundational gap was found in the skills that were assessed.</Text>}</View>

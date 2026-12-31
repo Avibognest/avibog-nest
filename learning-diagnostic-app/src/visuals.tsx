@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Picture } from './passage';
 const P = '#3B1C78', O = '#F2A21B', B = '#1748C7', G = '#4E8B3A', K = '#1E1E1E', L = '#D9CDE8';
 type V = Record<string, any> & { type: string; alt: string };
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
@@ -19,6 +20,7 @@ const Dots = ({ n, row, color = P, from = 0 }: { n: number; row: number; color?:
 
 export function Visual({ v }: { v: V }) {
   switch (v.type) {
+    case 'picture': return <figure className="fig"><Picture name={v.name} size={150} alt={v.alt} /></figure>;
     case 'counters': return <figure className="fig" aria-label={v.alt}><Dots n={v.n} row={v.row} /></figure>;
     case 'twosets': return <figure className="fig sets" aria-label="Two groups of dots"><div><Dots n={v.a} row={Math.min(3, v.a)} /></div><span className="plus" aria-hidden="true">and</span><div><Dots n={v.b} row={Math.min(3, v.b)} color={O} /></div></figure>;
     case 'tenframe': return <figure className="fig frames" aria-label={v.alt}>{range(Math.ceil(v.n / 10)).map(f => <ul className="frame" key={f}>{range(10).map(i => { const on = f * 10 + i < v.n; return <li key={i}>{on && <span />}<i>{on ? 'filled' : 'empty'}</i></li>; })}</ul>)}</figure>;
