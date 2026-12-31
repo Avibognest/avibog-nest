@@ -1,20 +1,16 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { GoTrueClient } from '@supabase/auth-js';
-import { ApiError, call, gradeName } from './api';
-import { API_URL, AUTH_URL, PUBLISHABLE_KEY } from './settings';
+import { ApiError, gradeName } from './api';
+import { ask, auth, nice, useAsk, when } from './staff-kit';
+import Review from './Review';
+import { API_URL } from './settings';
 import { Alert, Field, Heading, Loading, Shell } from './ui';
 import { MathText, Visual } from './visuals';
 
-const auth = AUTH_URL ? new GoTrueClient({ url: AUTH_URL, headers: { apikey: PUBLISHABLE_KEY }, storageKey: 'avibog-staff', storage: sessionStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }) : null;
 const SUBJ: Record<string, string> = { math: 'Mathematics', ela: 'English', combined: 'Combined' };
-const LABEL: Record<string, string> = { none: 'No assessment yet', secure: 'Secure', developing: 'Developing', emerging: 'Emerging', priority_gap: 'Priority learning gap', insufficient_evidence: 'Insufficient evidence', not_assessed: 'Not assessed', not_yet_taught: 'Not yet taught', initial_screening: 'Initial screening', remote: 'At home', tutor_led: 'With a tutor', accepted: 'Accepted by email service', awaiting_configuration: 'Waiting for email setup' };
-const nice = (s: string | null) => (s ? LABEL[s] ?? s.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase()) : '');
-const when = (s: string | null) => (s ? new Date(s).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '');
 const Status = ({ s }: { s: string }) => <span className={`status s-${s}`}>{nice(s)}</span>;
-const ask = async (action: string, body: object = {}) => { const { data } = await auth!.getSession(); return call(action, body, { bearer: data.session?.access_token, retry: true }); };
 
 export default function Staff({ path }: { path: string[] }) {
-  const [state, setState] = useState<'load' | 'signin' | 'second' | 'in'>('load'), [me, setMe] = useState<{ name: string; admin: boolean } | null>(null), [err, setErr] = useState('');
+  const [state, setState] = useState<'load' | 'signin' | 'second' | 'in'>('load'), [me, setMe] = useState<{ name: string; admin: boolean; roles: string[] } | null>(null), [err, setErr] = useState('');
   const check = useCallback(async () => {
     if (!auth || !API_URL) return; setErr('');
     const { data } = await auth.getSession(); if (!data.session) return setState('signin');
@@ -25,11 +21,11 @@ export default function Staff({ path }: { path: string[] }) {
   if (!auth || !API_URL) return <Shell><Heading>Staff dashboard</Heading><div className="card notice"><h2>Not connected yet</h2><p>The secure staff sign-in has not been connected to this website yet, so no records can be shown here.</p></div></Shell>;
   if (state === 'load') return <Shell><Loading /></Shell>;
   if (state !== 'in' || !me) return <Shell><Alert>{err}</Alert>{state === 'signin' ? <SignIn next={check} /> : <Second next={check} />}</Shell>;
-  const out = async () => { await auth.signOut(); setMe(null); setState('signin'); location.hash = '#/staff'; };
-  const [page = 'overview', id] = path, nav = [['overview', 'Overview'], ['learners', 'Learners'], ['questions', 'Question bank']];
+  const out = async () => { await auth!.signOut(); setMe(null); setState('signin'); location.hash = '#/staff'; };
+  const [page = 'overview', id] = path, nav = [['overview', 'Overview'], ['learners', 'Learners'], ['questions', 'Question bank'], ...(me.roles.includes('super_admin') ? [['review', 'Review questions']] : [])];
   return <Shell wide right={<div className="who"><span>{me.name}</span><button className="btn quietbtn" onClick={out}>Sign out</button></div>}>
     <nav className="tabs" aria-label="Dashboard">{nav.map(([k, n]) => <a key={k} href={`#/staff/${k}`} aria-current={page === k || (k === 'learners' && ['learner', 'assessment'].includes(page)) ? 'page' : undefined}>{n}</a>)}</nav>
-    {page === 'overview' && <Overview />}{page === 'learners' && <Learners />}{page === 'learner' && id && <Learner key={id} code={id} />}{page === 'assessment' && id && <Session key={id} id={Number(id)} />}{page === 'questions' && <Coverage />}
+    {page === 'overview' && <Overview />}{page === 'learners' && <Learners />}{page === 'learner' && id && <Learner key={id} code={id} />}{page === 'assessment' && id && <Session key={id} id={Number(id)} />}{page === 'questions' && <Coverage />}{page === 'review' && <Review />}
   </Shell>;
 }
 function SignIn({ next }: { next: () => void }) {
@@ -47,11 +43,6 @@ function Second({ next }: { next: () => void }) {
   return <form onSubmit={go}><Heading sub="This second step protects children’s records even if a password is stolen.">Second sign-in step</Heading><Alert>{err}</Alert>{!f && !err ? <Loading /> : null}
     {f?.qr && <section className="card"><h2>Set up once</h2><ol><li>Install an authenticator app on your phone, such as Google Authenticator or Microsoft Authenticator.</li><li>In the app, choose to add an account and scan this picture.</li><li>Type the six-digit code that the app shows.</li></ol><img className="qr" src={f.qr} alt="Setup picture for your authenticator app" /><p className="note">If you cannot scan it, type this key into the app: <code>{f.secret}</code></p></section>}
     {f && <><Field label="Six-digit code from your authenticator app">{a => <input {...a} className="code" inputMode="numeric" autoComplete="one-time-code" value={code} maxLength={7} onChange={e => setCode(e.target.value)} required />}</Field><button className="btn big" disabled={busy}>{busy ? 'Checking…' : 'Continue'}</button></>}</form>;
-}
-function useAsk(action: string, body: object) {
-  const key = JSON.stringify(body), [d, setD] = useState<any>(null), [err, setErr] = useState('');
-  const load = useCallback(() => { setErr(''); return ask(action, JSON.parse(key)).then(setD, e => { setErr(e.message); if (['sign_in', 'second_step'].includes(e.code)) location.reload(); }); }, [action, key]);
-  useEffect(() => { load(); }, [load]); return { d, err, load, wait: err ? <Alert>{err}</Alert> : <Loading /> };
 }
 const Table = ({ head, rows, empty }: { head: string[]; rows: ReactNode[][]; empty: string }) => rows.length ? <div className="scroll" tabIndex={0} role="region" aria-label="Table"><table><thead><tr>{head.map(h => <th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody></table></div> : <p className="empty">{empty}</p>;
 
@@ -97,7 +88,7 @@ function Session({ id }: { id: number }) {
       <Facts xs={[['First answer', i.answer !== null && <MathText s={show(i.answer)} />], ['Correct answer', <MathText s={show(i.correctAnswer)} />], ['Later change', i.revisions && i.revisions.map((r: any) => `${show(r.answer)} (${r.correct ? 'correct' : 'incorrect'})`).join('; ')], ['Possible pattern', i.misconception && nice(i.misconception)], ['Why this question', i.reason]]} /></li>)}</ol></>;
 }
 function Coverage() {
-  const { d, wait } = useAsk('staff_coverage', {}); if (!d) return wait; const tot = d.skills.reduce((n: number, s: any) => n + s.total, 0), ok = d.skills.reduce((n: number, s: any) => n + s.approved, 0);
-  return <><Heading sub={`${tot.toLocaleString()} questions across ${d.skills.length} skills. ${ok.toLocaleString()} approved, ${(tot - ok).toLocaleString()} awaiting review. Only approved questions are shown to children.`}>Question bank</Heading><div className="card notice"><p>This list shows real coverage. Skills that are not listed have no questions yet.</p></div>
-    <Table head={['Grade', 'Subject', 'Area', 'Skill', 'Questions', 'Approved', 'Different forms', 'Verified standards']} empty="No questions have been loaded yet." rows={d.skills.map((s: any) => [gradeName(s.grade), SUBJ[s.subject], s.strand, s.name, s.total, s.approved, s.forms, s.standards || 'None yet'])} /></>;
+  const { d, wait } = useAsk('staff_coverage', {}); if (!d) return wait; const tot = d.skills.reduce((n: number, s: any) => n + s.total, 0), ok = d.skills.reduce((n: number, s: any) => n + s.approved, 0), live = d.skills.reduce((n: number, s: any) => n + s.active, 0);
+  return <><Heading sub={`${tot.toLocaleString()} questions across ${d.skills.length} skills. ${ok.toLocaleString()} approved, of which ${live.toLocaleString()} active. Only active questions are shown to children.`}>Question bank</Heading><div className="card notice"><p>This list shows real coverage. Skills that are not listed have no questions yet.</p></div>
+    <Table head={['Grade', 'Subject', 'Area', 'Skill', 'Questions', 'Approved', 'Active', 'To correct', 'Different forms', 'Verified standards']} empty="No questions have been loaded yet." rows={d.skills.map((s: any) => [gradeName(s.grade), SUBJ[s.subject], s.strand, s.name, s.total, s.approved, s.active, s.toCorrect, s.forms, s.standards || 'None yet'])} /></>;
 }
