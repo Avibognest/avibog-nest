@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNo
 import { ApiError, gradeName } from './api';
 import { ask, auth, nice, useAsk, when } from './staff-kit';
 import Review from './Review';
+import Cleanup, { MoreTime } from './Cleanup';
 import ReportReview from './ReportReview';
 import { Results, RubricForm, ScoreForm } from './Evidence';
 import { Passage } from './passage';
@@ -25,10 +26,10 @@ export default function Staff({ path }: { path: string[] }) {
   if (state === 'load') return <Shell><Loading /></Shell>;
   if (state !== 'in' || !me) return <Shell><Alert>{err}</Alert>{state === 'signin' ? <SignIn next={check} /> : <Second next={check} />}</Shell>;
   const out = async () => { await auth!.signOut(); setMe(null); setState('signin'); location.hash = '#/staff'; };
-  const [page = 'overview', id] = path, nav = [['overview', 'Overview'], ['learners', 'Learners'], ['questions', 'Question bank'], ...(me.roles.some(r => r === 'super_admin' || r === 'question_reviewer') ? [['review', 'Review questions']] : [])];
+  const [page = 'overview', id] = path, nav = [['overview', 'Overview'], ['learners', 'Learners'], ['questions', 'Question bank'], ...(me.roles.some(r => r === 'super_admin' || r === 'question_reviewer') ? [['review', 'Review questions']] : []), ...(me.roles.includes('super_admin') ? [['cleanup', 'Cleanup']] : [])];
   return <Shell wide right={<div className="who"><span>{me.name}</span><button className="btn quietbtn" onClick={out}>Sign out</button></div>}>
     <nav className="tabs" aria-label="Dashboard">{nav.map(([k, n]) => <a key={k} href={`#/staff/${k}`} aria-current={page === k || (k === 'learners' && ['learner', 'assessment', 'report'].includes(page)) ? 'page' : undefined}>{n}</a>)}</nav>
-    {page === 'overview' && <Overview />}{page === 'learners' && <Learners />}{page === 'learner' && id && <Learner key={id} code={id} />}{page === 'assessment' && id && <Session key={id} id={Number(id)} />}{page === 'report' && id && <ReportReview key={id} id={Number(id)} />}{page === 'questions' && <Coverage />}{page === 'review' && <Review />}
+    {page === 'overview' && <Overview />}{page === 'learners' && <Learners />}{page === 'learner' && id && <Learner key={id} code={id} />}{page === 'assessment' && id && <Session key={id} id={Number(id)} admin={me.admin} />}{page === 'report' && id && <ReportReview key={id} id={Number(id)} />}{page === 'questions' && <Coverage />}{page === 'review' && <Review />}{page === 'cleanup' && <Cleanup />}
   </Shell>;
 }
 function SignIn({ next }: { next: () => void }) {
@@ -76,12 +77,12 @@ function Learner({ code }: { code: string }) {
     <h2>Status history</h2><Table head={['When', 'Area', 'Change']} empty="No changes yet." rows={d.history.map((h: any) => [when(h.at), nice(h.area), `${h.from ? `${nice(h.from)} to ` : ''}${nice(h.to)}`])} /></>;
 }
 const show = (a: any) => (a === null || a === undefined ? '' : Array.isArray(a) ? a.join(', ') : String(a));
-function Session({ id }: { id: number }) {
+function Session({ id, admin }: { id: number; admin: boolean }) {
   const { d, wait, load } = useAsk('staff_session', { id }); const f = d?.findings;
   const groups = useMemo(() => (f ? [['Secure', f.secure], ['Developing', f.developing], ['Emerging', f.emerging], ['Priority learning gaps', f.priorityGaps], ['Not yet taught', f.notYetTaught], ['Needs more evidence', f.needsMoreEvidence], ['Not assessed', f.notAssessed]] as [string, any[]][] : []), [f]);
   if (!d) return wait; const s = d.session, a = d.assistance;
   return <><Heading sub={<><a href={`#/staff/learner/${s.code}`}>{s.code}</a> · {gradeName(s.grade)} {SUBJ[s.subject]} · {nice(s.type)} · {nice(s.mode)} · <Status s={s.status} /></>}>{s.firstName}’s assessment</Heading>
-    {!f ? <div className="card notice"><p>This assessment has not been submitted yet. Answers saved so far are below.</p></div> : <section className="card"><h2>Preliminary summary</h2><p className="note">Produced by fixed rules from the answers below. Current report status: {nice(s.reportStatus)}.</p><p><a className="btn" href={`#/staff/report/${id}`}>Open the report</a></p>
+    {!f ? <><div className="card notice"><p>This assessment has not been submitted yet. Answers saved so far are below.</p></div>{admin && s.mode === 'remote' && <MoreTime id={id} session={s} done={load} />}</> : <section className="card"><h2>Preliminary summary</h2><p className="note">Produced by fixed rules from the answers below. Current report status: {nice(s.reportStatus)}.</p><p><a className="btn" href={`#/staff/report/${id}`}>Open the report</a></p>
       <Facts xs={[['Independent answers correct', `${f.accuracy.correct} of ${f.accuracy.outOf}`], ['Skipped', f.accuracy.skipped], ['Not counted', `${f.excluded.warmUps} warm-up, ${f.excluded.assisted} with help, ${f.excluded.notTaught} not taught`], ['Suggested place to look first', f.suggestedStart && `${f.suggestedStart.skill} (${gradeName(f.suggestedStart.grade)}). ${f.suggestedStart.evidence}.`], ['Help reported by the family', a && ([a.readInstructions && 'read instructions', a.enteredAnswers && 'entered answers', a.providedHints && 'gave hints', a.explainedConcepts && 'explained topics', a.other].filter(Boolean).join(', ') || 'None')], ['Family says work was independent', a && (a.independent ? 'Yes (not verified by a tutor)' : 'No')]]} />
       <div className="cols">{groups.filter(g => g[1].length).map(([n, xs]) => <div key={n}><h3>{n}</h3><ul>{xs.map(x => <li key={x.skillId}>{x.skill} ({gradeName(x.grade)}){x.outOf > 0 && `: ${x.correct} of ${x.outOf}`}<br /><small>{x.nextStep}</small></li>)}</ul></div>)}</div>
       {f.errorPatterns.length > 0 && <><h3>Possible error patterns</h3><ul>{f.errorPatterns.map((e: any, i: number) => <li key={i}>{e.skill}: {e.pattern}. <small>{e.status}</small></li>)}</ul></>}
