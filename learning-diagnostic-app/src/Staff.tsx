@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type
 import { ApiError, gradeName } from './api';
 import { ask, auth, nice, useAsk, when } from './staff-kit';
 import Review from './Review';
+import Devices, { Setup } from './Devices';
 import Cleanup, { MoreTime } from './Cleanup';
 import ReportReview from './ReportReview';
 import Live, { StartLive } from './Live';
@@ -30,11 +31,11 @@ export default function Staff({ path }: { path: string[] }) {
   if (state === 'load') return <Shell><Loading /></Shell>;
   if (state !== 'in' || !me) return <Shell><Alert>{err}</Alert>{state === 'signin' ? <SignIn next={check} /> : <Second next={check} />}</Shell>;
   const out = async () => { await auth!.signOut(); setMe(null); setState('signin'); location.hash = '#/staff'; };
-  const [page = 'overview', id] = path, nav = [['overview', 'Overview'], ['learners', 'Learners'], ...(me.admin ? [['inquiries', 'Inquiries']] : []), ['questions', 'Question bank'], ...(me.roles.some(r => r === 'super_admin' || r === 'question_reviewer') ? [['review', 'Review questions']] : []), ...(me.roles.includes('super_admin') ? [['people', 'People'], ['settings', 'Settings'], ['cleanup', 'Cleanup']] : [])];
+  const [page = 'overview', id] = path, nav = [['overview', 'Overview'], ['learners', 'Learners'], ...(me.admin ? [['inquiries', 'Inquiries']] : []), ['questions', 'Question bank'], ...(me.roles.some(r => r === 'super_admin' || r === 'question_reviewer') ? [['review', 'Review questions']] : []), ...(me.roles.includes('super_admin') ? [['people', 'People'], ['settings', 'Settings'], ['cleanup', 'Cleanup']] : []), ['sign-in', 'My sign-in']];
   return <Shell wide right={<div className="who"><span>{me.name}</span><button className="btn quietbtn" onClick={out}>Sign out</button></div>}>
     <nav className="tabs" aria-label="Dashboard">{nav.map(([k, n]) => <a key={k} href={`#/staff/${k}`} aria-current={page === k || (k === 'learners' && ['learner', 'assessment', 'report', 'live'].includes(page)) ? 'page' : undefined}>{n}</a>)}</nav>
     {me.admin && <Alerts />}
-    {page === 'inquiries' && me.admin && <Inquiries />}{page === 'people' && <People />}{page === 'settings' && <Settings />}{page === 'overview' && <Overview />}{page === 'learners' && <Learners />}{page === 'learner' && id && <Learner key={id} code={id} />}{page === 'assessment' && id && <Session key={id} id={Number(id)} admin={me.admin} />}{page === 'live' && id && <Live key={id} id={Number(id)} />}{page === 'report' && id && <ReportReview key={id} id={Number(id)} />}{page === 'questions' && <Coverage />}{page === 'review' && <Review />}{page === 'cleanup' && <Cleanup />}
+    {page === 'inquiries' && me.admin && <Inquiries />}{page === 'people' && <People />}{page === 'settings' && <Settings />}{page === 'overview' && <Overview />}{page === 'learners' && <Learners />}{page === 'learner' && id && <Learner key={id} code={id} />}{page === 'assessment' && id && <Session key={id} id={Number(id)} admin={me.admin} />}{page === 'live' && id && <Live key={id} id={Number(id)} />}{page === 'report' && id && <ReportReview key={id} id={Number(id)} />}{page === 'questions' && <Coverage />}{page === 'review' && <Review />}{page === 'cleanup' && <Cleanup />}{page === 'sign-in' && <Devices />}
   </Shell>;
 }
 /** Checks every 15 seconds while the dashboard is open, so a finished assessment is seen at once. */
@@ -51,16 +52,17 @@ function SignIn({ next }: { next: () => void }) {
   return <form onSubmit={go}><Heading sub="For authorized Avibog Nest staff only.">Staff sign-in</Heading><Alert>{err}</Alert><p role="status" className="saved">{note}</p><Field label="Email address">{a => <input {...a} type="email" autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} required />}</Field><Field label="Password">{a => <input {...a} name="password" type="password" autoComplete="current-password" required />}</Field><button className="btn big" disabled={busy}>{busy ? 'Checking…' : 'Sign in'}</button><p className="links"><button type="button" className="link" onClick={forgot}>I forgot my password</button></p></form>;
 }
 function Second({ next }: { next: () => void }) {
-  const [f, setF] = useState<{ id: string; qr?: string; secret?: string } | null>(null), [err, setErr] = useState(''), [code, setCode] = useState(''), [busy, setBusy] = useState(false);
-  useEffect(() => { let on = true; (async () => { const { data } = await auth!.mfa.listFactors(); const v = data?.totp?.[0]; if (v) return on && setF({ id: v.id });
+  const [f, setF] = useState<{ ids: string[]; qr?: string; secret?: string } | null>(null), [err, setErr] = useState(''), [code, setCode] = useState(''), [busy, setBusy] = useState(false);
+  useEffect(() => { let on = true; (async () => { const { data } = await auth!.mfa.listFactors(); if (data?.totp?.length) return on && setF({ ids: data.totp.map(x => x.id) });
     for (const x of data?.all ?? []) if (x.status !== 'verified') await auth!.mfa.unenroll({ factorId: x.id });
-    const { data: e, error } = await auth!.mfa.enroll({ factorType: 'totp', friendlyName: 'Authenticator app' }); if (!on) return; if (error || !e || e.type !== 'totp') setErr('The second step could not be prepared. Please try again.'); else setF({ id: e.id, qr: e.totp.qr_code, secret: e.totp.secret }); })(); return () => { on = false; }; }, []);
-  const go = async (e: FormEvent) => { e.preventDefault(); if (!f) return; setBusy(true); setErr(''); const { error } = await auth!.mfa.challengeAndVerify({ factorId: f.id, code: code.replace(/\s/g, '') }); setBusy(false); if (error) setErr('That code is not correct. Please use the newest code in your app.'); else next(); };
+    const { data: e, error } = await auth!.mfa.enroll({ factorType: 'totp', friendlyName: 'Authenticator app' }); if (!on) return; if (error || !e || e.type !== 'totp') setErr('The second step could not be prepared. Please try again.'); else setF({ ids: [e.id], qr: e.totp.qr_code, secret: e.totp.secret }); })(); return () => { on = false; }; }, []);
+  // The code may come from any of the person's own devices.
+  const go = async (e: FormEvent) => { e.preventDefault(); if (!f) return; setBusy(true); setErr(''); let ok = false; for (const factorId of f.ids) { ok = !(await auth!.mfa.challengeAndVerify({ factorId, code: code.replace(/\s/g, '') })).error; if (ok) break; } setBusy(false); if (!ok) setErr('That code is not correct. Please use the newest code in your app.'); else next(); };
   return <form onSubmit={go}><Heading sub="This second step protects children’s records even if a password is stolen.">Second sign-in step</Heading><Alert>{err}</Alert>{!f && !err ? <Loading /> : null}
-    {f?.qr && <section className="card"><h2>Set up once</h2><ol><li>Install an authenticator app on your phone, such as Google Authenticator or Microsoft Authenticator.</li><li>In the app, choose to add an account and scan this picture.</li><li>Type the six-digit code that the app shows.</li></ol><img className="qr" src={f.qr} alt="Setup picture for your authenticator app" /><p className="note">If you cannot scan it, type this key into the app: <code>{f.secret}</code></p></section>}
-    {f && <><Field label="Six-digit code from your authenticator app">{a => <input {...a} className="code" inputMode="numeric" autoComplete="one-time-code" value={code} maxLength={7} onChange={e => setCode(e.target.value)} required />}</Field><button className="btn big" disabled={busy}>{busy ? 'Checking…' : 'Continue'}</button></>}</form>;
+    {f?.qr && <section className="card"><h2>Set up once</h2><Setup qr={f.qr} secret={f.secret!} /></section>}
+    {f && <><Field label="Six-digit code from your authenticator app">{a => <input {...a} className="code" inputMode="numeric" autoComplete="one-time-code" value={code} maxLength={7} onChange={e => setCode(e.target.value)} required />}</Field><button className="btn big" disabled={busy}>{busy ? 'Checking…' : 'Continue'}</button>{!f.qr && <details><summary>I do not have my device</summary><p>Use a code from your spare device if you added one. If not, contact the super administrator, who can reset your sign-in after making sure it is you.</p></details>}</>}</form>;
 }
-const Table = ({ head, rows, empty }: { head: string[]; rows: ReactNode[][]; empty: string }) => rows.length ? <div className="scroll" tabIndex={0} role="region" aria-label="Table"><table><thead><tr>{head.map(h => <th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody></table></div> : <p className="empty">{empty}</p>;
+const Table = ({ head, rows, empty }: { head: string[]; rows: ReactNode[][]; empty: string }) => rows.length ? <div className="scroll" tabIndex={0} role="region" aria-label={`Table: ${head.filter(Boolean).slice(0, 3).join(', ')}`}><table><thead><tr>{head.map(h => <th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody></table></div> : <p className="empty">{empty}</p>;
 
 function Overview() {
   const { d, wait, load } = useAsk('staff_overview', {}), [msg, setMsg] = useState(''); if (!d) return wait; const c = d.counts;

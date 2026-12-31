@@ -4,16 +4,18 @@ export function Shell({ children, wide, quiet, right }: { children: ReactNode; w
   return <div className={`shell ${quiet ? 'quiet' : ''}`}>
     <a className="skip" href="#main" onClick={e => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a>
     <header className="top"><div className="topin">
-      <a className="brand" href={quiet ? '#main' : WEBSITE} onClick={e => quiet && e.preventDefault()} aria-label="Avibog Nest Educational Services"><img src="./logo.png" alt="" width="52" height="52" /><span><b>Avibog Nest</b><small>Educational Services</small></span></a>
+      <a className="brand" href={quiet ? '#main' : WEBSITE} onClick={e => quiet && e.preventDefault()}><img src="./logo.png" alt="" width="52" height="52" /><span><b>Avibog Nest</b>{' '}<small>Educational Services</small></span></a>
       {right}
     </div></header>
     <main id="main" tabIndex={-1} className={wide ? 'wide' : ''}>{children}</main>
     {!quiet && <footer><p><b>Understanding first. Confidence always.</b></p><p>The Learning Behind Learning</p><p><a href={WEBSITE}>Back to the Avibog Nest website</a></p></footer>}
   </div>;
 }
+let moved = false;
 export function Heading({ children, sub }: { children: ReactNode; sub?: ReactNode }) {
   const r = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { r.current?.focus(); window.scrollTo(0, 0); }, []);
+  // On the first page the reader starts at the top, where the skip link is. After that, a new page is announced by moving to its heading.
+  useEffect(() => { if (moved) r.current?.focus(); moved = true; window.scrollTo(0, 0); }, []);
   return <><h1 ref={r} tabIndex={-1}>{children}</h1>{sub && <p className="lede">{sub}</p>}</>;
 }
 export function Field({ label, note, optional, children }: { label: string; note?: string; optional?: boolean; children: (p: { id: string; 'aria-describedby'?: string }) => ReactNode }) {
