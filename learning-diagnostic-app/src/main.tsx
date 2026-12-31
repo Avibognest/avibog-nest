@@ -1,0 +1,18 @@
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import '@fontsource-variable/figtree/wght.css';
+import '@fontsource-variable/fraunces/wght.css';
+import './styles.css';
+import { Landing, Start } from './Family';
+import { Assess } from './Assess';
+import { Loading, Shell } from './ui';
+const Staff = lazy(() => import('./Staff'));
+const route = () => location.hash.replace(/^#\/?/, '') || 'home';
+function App() {
+  const [r, set] = useState(route); useEffect(() => { const f = () => set(route()); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
+  if (r.startsWith('staff')) return <Suspense fallback={<Shell><Loading /></Shell>}><Staff path={r.split('/').slice(1).map(decodeURIComponent)} /></Suspense>;
+  if (r === 'start') return <Start />;
+  if (r === 'assessment') return <Assess />;
+  return <Landing />;
+}
+createRoot(document.getElementById('root')!).render(<App />);
