@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import { Document, Font, Image, Page, Path, StyleSheet, Svg, Text, View, pdf } from '@react-pdf/renderer';
 import { gradeName } from './api';
 import { anyCorrect, arrangement, confidential, day, dependable, evidence, facts, glance, hardest, INSUFFICIENT, kindName, LEVELS, MEANS, noGap, paragraphs, noPriority, personal, PROVISIONAL, quoted, RESULT, result, SHAPE, SOURCE, split, subjects, support, words, type Part, type Report, type SkillFact } from './report-model';
+import * as P from './progress-model';
+import type { ProgressReport } from './progress-model';
 import body from './fonts/figtree-400.ttf?url';
 import bold from './fonts/figtree-700.ttf?url';
 import display from './fonts/fraunces-600.ttf?url';
@@ -82,9 +84,22 @@ function Pdf({ r, logo }: { r: Report; logo: string }) {
         <View wrap={false}><Bullets xs={t.limitations.slice(-1)} /><Text style={{ marginTop: 6 }}><Text style={s.b}>{m.founder}</Text>, {m.founderTitle}, {m.organization}</Text></View></View></View>
     </Page></Document>;
 }
+function Progress({ r, logo }: { r: ProgressReport; logo: string }) {
+  const t = r.text, f = r.facts, m = r.meta, ok = !!m.approvedAt; let n = 3;
+  return <Document title={`Monthly Progress Report ${f.code} ${f.month}`} author={m.organization} creator={m.organization} producer={m.organization} language="en-US"><Page size="LETTER" style={s.page}>
+    <View style={s.foot} fixed><View><Text>{P.footer(r)}</Text><Text>{m.organization}   {f.code}   {ok ? P.approved(r) : `Report version ${m.version}, DRAFT, not approved`}</Text></View><Text render={({ pageNumber, totalPages }) => `Page ${pageNumber} of ${totalPages}`} /></View><View style={{ fontSize: 10.5, lineHeight: 1.45 }}>
+    <View style={s.head}><Image src={logo} style={s.logo} /><View style={s.fill}><Text style={s.org}>{m.organization}</Text><Text style={s.title}>Monthly Progress Report</Text><Text style={{ color: C.muted }}>Understanding first. Confidence always.</Text></View></View>{!ok && <Text style={s.draft}>Draft. This version has not been approved and must not be shared with a family.</Text>}
+    <View style={s.sec}><H2 n={1} t={`${f.firstName} in ${P.monthName(f.month)}`} /><Grid xs={P.about(r)} /></View>
+    <View style={s.sec}><Keep t={<H2 n={2} t="This month" />} xs={paragraphs(t.summary).map((x, i) => <Text key={i} style={s.p}>{x}</Text>)} />{t.wins.length > 0 && <Keep t="What went well" xs={points(t.wins)} />}{t.comment ? <View style={s.quote} wrap={false}><Text style={s.b}>{m.reviewer ? `A note from ${m.reviewer}` : 'A note from the reviewer'}</Text><Paras t={t.comment} /></View> : null}</View>
+    <View style={s.sec}><Keep t={<H2 n={3} t="Learning goals" />} note={P.HOW} xs={f.goals.map(g => { const w = t.goals.find(x => x.goalId === g.goalId); return <View key={g.goalId} style={s.week} wrap={false}><Text><Text style={s.b}>{g.skill}</Text><Text style={s.small}>  {gradeName(g.grade)}</Text></Text><Text style={{ marginBottom: 3 }}>{g.objective}</Text>
+      <Pairs xs={([['Starting point', P.begin(g)], ['This month', `${P.month(g)}${g.tried ? ` (${P.lessonDays(g)})` : ''}`], ['Where it stands', <Text style={s.b}>{P.NOW[g.now]}{g.met ? '. The tutor marked this goal as reached' : ''}</Text>], ['Follow-up', P.again(g)], ['What we saw', w?.done], ['Next step', w?.next]] as [string, ReactNode][]).filter(x => x[1])} /></View>; })} /></View>
+    <View style={s.sec}><Lead n={++n} t="Next month" xs={t.next} /></View>{t.home.length > 0 && <View style={s.sec}><Lead n={++n} t="How you can help at home" xs={t.home} /></View>}
+    <View style={s.sec} wrap={false}><H2 n={++n} t="Limitations" /><Bullets xs={P.LIMITS} /><Text style={{ marginTop: 4 }}>Questions? Write to {m.contactEmail}.</Text><Text style={{ marginTop: 6 }}><Text style={s.b}>{m.founder}</Text>, {m.founderTitle}, {m.organization}</Text></View></View></Page></Document>;
+}
+const logoData = () => fetch('./logo.png').then(x => x.blob()).then(b => new Promise<string>((ok, no) => { const f = new FileReader(); f.onload = () => ok(String(f.result)); f.onerror = no; f.readAsDataURL(b); }));
+async function save(doc: Parameters<typeof pdf>[0], name: string) { const url = URL.createObjectURL(await pdf(doc).toBlob()), a = document.createElement('a'); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000); }
+export const downloadProgress = async (r: ProgressReport) => save(<Progress r={r} logo={await logoData()} />, `Avibog-Nest-Progress-${r.facts.code}-${r.facts.month}-v${r.meta.version}${r.meta.approvedAt ? '' : '-DRAFT'}.pdf`);
 /** Makes a real PDF file on this device. Nothing is sent anywhere. The file name never holds the child's name. */
 export async function downloadPdf(r: Report) {
-  const logo = await fetch('./logo.png').then(x => x.blob()).then(b => new Promise<string>((ok, no) => { const f = new FileReader(); f.onload = () => ok(String(f.result)); f.onerror = no; f.readAsDataURL(b); }));
-  const url = URL.createObjectURL(await pdf(<Pdf r={r} logo={logo} />).toBlob()), a = document.createElement('a');
-  a.href = url; a.download = `Avibog-Nest-Report-${r.facts.code}-v${r.meta.version}${r.meta.approvedAt ? '' : '-DRAFT'}.pdf`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+  await save(<Pdf r={r} logo={await logoData()} />, `Avibog-Nest-Report-${r.facts.code}-v${r.meta.version}${r.meta.approvedAt ? '' : '-DRAFT'}.pdf`);
 }
