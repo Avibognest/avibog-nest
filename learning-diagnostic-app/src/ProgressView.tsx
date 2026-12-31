@@ -16,7 +16,7 @@ export function ProgressView({ r }: { r: ProgressReport }) {
       {f.goals.map(g => { const w = t.goals.find(x => x.goalId === g.goalId); return <div className="pgoal" key={g.goalId}><h3>{g.skill} <small>{gradeName(g.grade)}</small></h3><p>{g.objective}</p><dl>
         <div><dt>Where it stands</dt><dd><span className="rtag"><Mark k={NOW_SHAPE[g.now]} /><span>{NOW[g.now]}</span></span>{g.met && <><br /><small>The tutor marked this goal as reached.</small></>}</dd></div>
         {rows(g).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}{w?.done && <div><dt>What we saw</dt><dd>{w.done}</dd></div>}{w?.next && <div><dt>Next step</dt><dd>{w.next}</dd></div>}</dl></div>; })}</Sec>
-    <Sec n={4} title="Learning behaviors and observations"><Seen xs={t.behaviors} name={f.firstName} /></Sec>
+    <Sec n={4} title="Learning behaviors and observations"><Seen xs={t.behaviors} name={f.firstName} month /></Sec>
     <Sec n={5} title="Next month"><Bullets xs={t.next} />{t.home.length > 0 && <><h3>How you can help at home</h3><Bullets xs={t.home} /></>}</Sec>
     <Sec n={6} title="Limitations"><Bullets xs={LIMITS} /><p>Questions? Write to <a href={`mailto:${m.contactEmail}`}>{m.contactEmail}</a>.</p></Sec>
     <footer className="rfoot"><p><b>{m.founder}</b><br />{m.founderTitle}<br />{m.organization}</p><p>{footer(r)}<br />{approved(r)}</p></footer></article>;

@@ -1,7 +1,8 @@
 import { Bullets, Head, Mark, Result, Sample, Sec, Seen } from './parts';
+import Work from './Work';
 import { asked, kept, type Record as Rec } from './record-model';
 import { gradeName } from './api';
-import { anyCorrect, arrangement, day, dependable, evidence, facts, glance, hardest, INSUFFICIENT, kindName, LEVELS, MEANS, noGap, paragraphs, noPriority, personal, PROVISIONAL, quoted, RESULT, result, SOURCE, split, subjects, support, words, type Part, type Report, type SkillFact } from './report-model';
+import { anyCorrect, blocks, arrangement, day, dependable, evidence, facts, glance, hardest, INSUFFICIENT, kindName, LEVELS, MEANS, noGap, paragraphs, noPriority, personal, PROVISIONAL, quoted, RESULT, result, SOURCE, split, subjects, support, words, type Part, type Report, type SkillFact } from './report-model';
 const Pips = ({ n, of }: { n: number; of: number }) => <span className="pips" aria-hidden="true">{Array.from({ length: of }, (_, i) => <i key={i} className={i < n ? 'on' : ''} />)}</span>;
 const Split = ({ r, xs }: { r: Report; xs: string[] }) => <>{split(r, xs).map(([t, ys], i) => <div key={i}>{t && <h4>{t}</h4>}<Bullets xs={ys} /></div>)}</>;
 const Skills = ({ r, p, xs, title }: { r: Report; p: Part; xs: (SkillFact & { domain: string })[]; title: string }) => <table className="rskills"><caption>{title}</caption><thead><tr>{['Skill', 'Correct answers', 'Dependable level', 'Hardest correct answer', 'Result'].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>{xs.map(k => { const w = words(r, k.skillId); return <tbody key={k.skillId}>
@@ -16,7 +17,7 @@ function Subject({ r, p, many }: { r: Report; p: Part; many: boolean }) {
     {p.writing.map((w, i) => <div key={i}><h3>Writing sample</h3><p className="note">This describes one {w.words}-word sample only. It is kept apart from the skills above and from the skills that were not assessed. A reviewer scored each part from 1 (just starting) to 4 (strong for this grade).{w.assisted ? ' The family told us that an adult helped with it.' : ''} The task was: {w.prompt}</p><ul className="rkinds">{w.scores!.map(c => <li key={c.name}><span><b>{c.name}</b><br />{c.means}</span><span>{c.score ? <><Pips n={c.score} of={4} /> {c.score} of 4</> : <span className="rtag"><Mark k="insufficient_evidence" /><span>{INSUFFICIENT}</span></span>}</span></li>)}</ul>{w.comment && <p>{w.comment}</p>}</div>)}
     {p.kinds.length > 1 && <><h3>By kind of question</h3><ul className="rkinds">{p.kinds.map(k => <li key={k.kind}><span>{kindName(p.subject, k.kind)}</span><span><Pips n={k.correct} of={k.outOf} /> {k.correct} of {k.outOf}</span></li>)}</ul></>}
     {p.later.length > 0 && <><h3>Not taught yet</h3><p className="note">The family told us that these are new. They are not gaps.</p><Bullets xs={p.later.map(k => `${k.name} (${gradeName(k.grade)})`)} /></>}
-    {p.none.length > 0 && <><h3>Not assessed this time</h3><p className="note">No question was asked about these skills, so this report says nothing about them. This is not a sign of a gap.</p><Bullets xs={p.none.map(k => `${k.name} (${gradeName(k.grade)})`)} /></>}</div>;
+    {p.none.length > 0 && <><h3>Not yet assessed</h3><p className="note">No question was asked about these skills, so this report says nothing about them. This is not a sign of a gap.</p><Bullets xs={p.none.map(k => `${k.name} (${gradeName(k.grade)})`)} /></>}</div>;
 }
 /** The complete record for staff: every question, answer, score, note and possible explanation. It is never sent to a family. */
 export default function ProRecord({ r, x }: { r: Report; x: Rec | null }) {
@@ -25,8 +26,8 @@ export default function ProRecord({ r, x }: { r: Report; x: Rec | null }) {
     <Sec n={1} title="Student information"><dl className="rfacts">{facts(r).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></Sec>
     <section className="rglance" aria-label="At a glance"><h2>At a glance</h2><dl>{glance(r).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v.length > 1 ? <Bullets xs={v} /> : v[0]}</dd></div>)}</dl></section>
     <Sec n={2} title="Purpose and scope"><p>{t.purpose}</p></Sec>
-    <Sec n={3} title="Overall learning profile">{paragraphs(t.profile).map((x, i) => <p key={i}>{x}</p>)}{note && <blockquote><b>{note.title}</b>{paragraphs(note.text).map((x, i) => <p key={i}>{x}</p>)}</blockquote>}</Sec>
-    <Sec n={4} title="Academic strengths">{t.secure.length > 0 && <><h3>Secure in this assessment</h3><Split r={r} xs={t.secure} /></>}{t.strengths.length > 0 && <>{(t.secure.length > 0 || anyCorrect(r)) && <h3>Relative strengths, not yet secure</h3>}<Split r={r} xs={t.strengths} /></>}</Sec>
+    <Sec n={3} title="Overall learning profile">{blocks(t.profile).map((x, i) => <p key={i}>{x}</p>)}{note && <blockquote><b>{note.title}</b>{paragraphs(note.text).map((x, i) => <p key={i}>{x}</p>)}</blockquote>}</Sec>
+    <Sec n={4} title="Academic strengths">{t.secure.length > 0 && <><h3>Demonstrated in this assessment</h3><Split r={r} xs={t.secure} /></>}{t.strengths.length > 0 && <>{(t.secure.length > 0 || anyCorrect(r)) && <h3>Relative strengths, not yet confirmed</h3>}<Split r={r} xs={t.strengths} /></>}</Sec>
     <Sec n={5} title="Skills in detail"><p className="note">{LEVELS} Each square is one counted question. A filled square is a correct answer.</p>
       <h3>What each result means</h3><ul className="rkey">{MEANS.map(([k, w]) => <li key={k}><Mark k={k} /><span><b>{RESULT[k]}:</b> {w}.</span></li>)}</ul>
       {parts.map(p => <Subject key={p.subject} r={r} p={p} many={many} />)}
@@ -42,8 +43,9 @@ export default function ProRecord({ r, x }: { r: Report; x: Rec | null }) {
     <Sec n={10} title="Practical home support"><Bullets xs={t.home} /></Sec>
     <Sec n={11} title="Next steps"><Bullets xs={t.next} />{m.consultationLink && <p><a href={m.consultationLink}>Book a time to talk with us</a></p>}<p>Questions? Write to <a href={`mailto:${m.contactEmail}`}>{m.contactEmail}</a>.</p></Sec>
     <Sec n={12} title="Limitations"><Bullets xs={t.limitations} /></Sec>
-    {x ? <><Sec n={13} title="Questions, answers and scoring"><p className="note">{r.facts.minutes} minutes of work in {r.facts.sittings} {r.facts.sittings === 1 ? 'sitting' : 'sittings'}, without breaks.{r.facts.quick > 0 && ` ${r.facts.quick} answers took under two seconds. That is only a reason to look at them, not proof of guessing.`}</p>{x.sessions.map(s => <div key={s.id}>{x.sessions.length > 1 && <h3 className="rsub">{s.title}</h3>}{asked(s).map(q => <div className="rex" key={q.id}><h4>{q.head}</h4><dl>{q.rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></div>)}</div>)}</Sec>
-      <Sec n={14} title="Staff notes and possible misconceptions">{kept(x).map(([k, xs]) => <div key={k}><h3>{k}</h3>{xs.length ? <Bullets xs={xs} /> : <p>None recorded.</p>}</div>)}</Sec></> : <p>Loading the questions and answers…</p>}
+    {x ? <><Sec n={13} title="How the work went, and what to check next">{x.sessions.map(s => <div key={s.id}>{x.sessions.length > 1 && <h3 className="rsub">{s.title}</h3>}<Work d={s.all} /></div>)}</Sec>
+      <Sec n={14} title="Questions, answers and scoring">{x.sessions.map(s => <div key={s.id}>{x.sessions.length > 1 && <h3 className="rsub">{s.title}</h3>}{asked(s).map(q => <div className="rex" key={q.id}><h4>{q.head}</h4><dl>{q.rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></div>)}</div>)}</Sec>
+      <Sec n={15} title="Staff notes and possible misconceptions">{kept(x).map(([k, xs]) => <div key={k}><h3>{k}</h3>{xs.length ? <Bullets xs={xs} /> : <p>None recorded.</p>}</div>)}</Sec></> : <p>Loading the questions and answers…</p>}
     <footer className="rfoot"><p><b>{m.founder}</b><br />{m.founderTitle}<br />{m.organization}</p><p>Internal and confidential. For authorized staff only.<br />Report version {m.version}{m.approvedAt ? `, approved ${day(m.approvedAt)}` : ', not approved'}</p></footer>
   </article>;
 }

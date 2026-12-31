@@ -7,7 +7,7 @@ export const Bullets = ({ xs }: { xs: string[] }) => <ul>{xs.map((x, i) => <li k
 export const Sec = ({ n, title, children }: { n: number; title: string; children: ReactNode }) => <section className="rsec"><h2><span className="rnum">{n}</span><span>{title}</span></h2>{children}</section>;
 export const Sample = ({ on }: { on: boolean }) => (on ? <p className="rsample"><b>{SAMPLE_NOTE}</b></p> : null);
 export const Head = ({ org, title }: { org: string; title: string }) => <header className="rhead"><img src="./logo.png" alt="" width="84" height="84" /><div><p className="rorg">{org}</p><h1>{title}</h1><p className="rmotto">Understanding first. Confidence always.</p></div></header>;
-export function Seen({ xs, name }: { xs: Behavior[]; name: string }) {
+export function Seen({ xs, name, month }: { xs: Behavior[]; name: string; month?: boolean }) {
   const b = behaviors(xs); return <><p className="note">{BEHAVIOR_NOTE}</p>{b.seen.length > 0 && <dl className="rlist">{b.seen.map(a => <div key={a.name}><dt>{a.name}</dt>{a.notes.map((x, i) => <dd key={i}>{x.text} <small>(Seen {SEEN[x.seen]})</small></dd>)}</div>)}</dl>}
-    {b.open.length > 0 && <p>{b.open.length === AREAS.length ? `Nobody from Avibog Nest has watched ${name} work yet, so nothing is reported here. A tutor will look at: ` : 'Not observed yet: '}{b.open.join('; ')}.</p>}</>;
+    {b.open.length > 0 && <p>{b.open.length === AREAS.length ? month ? 'No observation was written down for this month, so nothing is reported here. A tutor will look at: ' : `Nobody from Avibog Nest has watched ${name} work yet, so nothing is reported here. A tutor will look at: ` : 'Not observed yet: '}{b.open.join('; ')}.</p>}</>;
 }
