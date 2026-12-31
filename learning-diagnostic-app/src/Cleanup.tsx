@@ -16,6 +16,7 @@ const say = (l: any) => l.kind === 'period_changed' ? `${KIND[l.counts.category]
 export default function Cleanup() {
   const { d, wait, load } = useAsk('staff_cleanup', {}), [seen, setSeen] = useState<any>(null), [msg, setMsg] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [word, setWord] = useState('');
   if (!d) return wait;
+  if (!d.installed) return <><Heading sub="Expired codes and links already stop working without it.">Temporary-data cleanup</Heading><div className="card notice"><h2>Cleanup is not installed</h2><p>Nothing is removed automatically, and nothing can be removed from this page. The cleanup is an optional database script that needs its own approval.</p></div></>;
   const act = async (action: string, body: object, done: (r: any) => string) => { setBusy(true); setErr(''); setMsg(''); try { const r = await ask(action, body, false); setMsg(done(r)); await load(); } catch (e) { setErr((e as Error).message); } setBusy(false); };
   const period = (e: FormEvent<HTMLFormElement>, category: string) => { e.preventDefault(); act('staff_cleanup_period', { category, days: Number(new FormData(e.currentTarget).get('days')) }, () => { setSeen(null); return 'Waiting period saved.'; }); };
   return <><Heading sub="Removes only the four kinds of temporary records below. Learners, consents, assessments, answers, reports, observations, consultations, enrolments, progress and audit records are never touched.">Temporary-data cleanup</Heading>
