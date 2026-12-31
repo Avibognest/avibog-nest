@@ -25,7 +25,7 @@ export default function Staff({ path }: { path: string[] }) {
   if (state === 'load') return <Shell><Loading /></Shell>;
   if (state !== 'in' || !me) return <Shell><Alert>{err}</Alert>{state === 'signin' ? <SignIn next={check} /> : <Second next={check} />}</Shell>;
   const out = async () => { await auth!.signOut(); setMe(null); setState('signin'); location.hash = '#/staff'; };
-  const [page = 'overview', id] = path, nav = [['overview', 'Overview'], ['learners', 'Learners'], ['questions', 'Question bank'], ...(me.roles.includes('super_admin') ? [['review', 'Review questions']] : [])];
+  const [page = 'overview', id] = path, nav = [['overview', 'Overview'], ['learners', 'Learners'], ['questions', 'Question bank'], ...(me.roles.some(r => r === 'super_admin' || r === 'question_reviewer') ? [['review', 'Review questions']] : [])];
   return <Shell wide right={<div className="who"><span>{me.name}</span><button className="btn quietbtn" onClick={out}>Sign out</button></div>}>
     <nav className="tabs" aria-label="Dashboard">{nav.map(([k, n]) => <a key={k} href={`#/staff/${k}`} aria-current={page === k || (k === 'learners' && ['learner', 'assessment', 'report'].includes(page)) ? 'page' : undefined}>{n}</a>)}</nav>
     {page === 'overview' && <Overview />}{page === 'learners' && <Learners />}{page === 'learner' && id && <Learner key={id} code={id} />}{page === 'assessment' && id && <Session key={id} id={Number(id)} />}{page === 'report' && id && <ReportReview key={id} id={Number(id)} />}{page === 'questions' && <Coverage />}{page === 'review' && <Review />}
