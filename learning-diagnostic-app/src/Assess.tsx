@@ -13,14 +13,14 @@ const DRAFT = 'avibog-writing'; // the writing in progress, in this tab only, so
 const SHAPES = ['circle', 'square', 'triangle', 'star', 'rectangle', 'hexagon'];
 
 export function Assess() {
-  const [token] = useState(() => sessionStorage.getItem(KEY));
-  const [q, setQ] = useState<Q | null>(null), [view, setView] = useState<'load' | 'ask' | 'saved' | 'break' | 'end' | 'help' | 'thanks' | 'lost'>('load');
+  const [token, setToken] = useState(() => sessionStorage.getItem(KEY)), [half, setHalf] = useState<{ token: string; finished: string; next: string } | null>(null);
+  const [q, setQ] = useState<Q | null>(null), [view, setView] = useState<'load' | 'ask' | 'saved' | 'break' | 'end' | 'help' | 'half' | 'thanks' | 'lost'>('load');
   const [val, setVal] = useState<string | string[]>(''), [helped, setHelped] = useState(false), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [change, setChange] = useState(false), [name, setName] = useState(''), [answered, setAnswered] = useState(0);
   const t0 = useRef(0), offered = useRef(0);
   const fail = (e: unknown) => { if (e instanceof ApiError && e.code === 'session_expired') setView('lost'); setErr(e instanceof ApiError ? e.message : 'Something went wrong. Please try again.'); };
   const load = useCallback(async () => {
     setBusy(true); setErr('');
-    try { const r = await call('next', { token }, { retry: true }); if (r.submitted) { sessionStorage.removeItem(KEY); return setView('thanks'); } setName(r.firstName); if (r.done) return setView('help');
+    try { const r = await call('next', { token }, { retry: true }); if (r.submitted) { sessionStorage.removeItem(KEY); return setView('thanks'); } setName(r.firstName); if (r.nextPart) { setHalf(r.nextPart); return setView('half'); } if (r.done) return setView('help');
       setQ(r); setAnswered(r.number - 1); { const d = sessionStorage.getItem(DRAFT) ?? ''; setVal(r.question.format === 'text' && d.startsWith(`${r.itemId}:`) ? d.slice(`${r.itemId}:`.length) : ''); } setHelped(false); setChange(false); t0.current = Date.now(); if (r.suggestBreak && offered.current !== r.number) { offered.current = r.number; setView('break'); } else setView('ask'); }
     catch (e) { fail(e); } finally { setBusy(false); }
   }, [token]);
@@ -37,6 +37,7 @@ export function Assess() {
   if (view === 'load' || (busy && !q)) return <Shell quiet>{err ? <><Alert>{err}</Alert><button className="btn" onClick={load}>Try again</button></> : <Loading what="Getting your next question" />}</Shell>;
   if (view === 'thanks') return <Shell><Heading>Thank you. The assessment has been received.</Heading><p>All answers are safely saved. An Avibog Nest educator will review them, and a detailed report will follow by email once that review is complete.</p><p><b>Understanding first. Confidence always.</b></p><a className="btn" href="../index.html">Back to the website</a></Shell>;
   if (view === 'help') return <Help name={name} token={token!} done={() => { sessionStorage.removeItem(KEY); setView('thanks'); }} lost={fail} />;
+  if (view === 'half' && half) return <Shell quiet><Heading>You finished the first half{name && `, ${name}`}.</Heading><p>{half.finished} is saved. The second half is {half.next}. Have a rest first if you like.</p><div className="stack"><button className="btn big" onClick={() => { keepToken(half.token); setQ(null); setView('load'); offered.current = 0; setToken(half.token); }}>Start {half.next}</button></div><p className="note">You can also close this page and come back later. A parent or guardian confirms the same email address to carry on.</p></Shell>;
   if (view === 'break') return <Shell quiet><Heading>Time for a rest?</Heading><Alert>{err}</Alert><p>Everything so far is saved. Stretch, have a drink, and come back when you are ready.</p><div className="stack"><button className="btn big" disabled={busy} onClick={load}>I’m ready to carry on</button><button className="btn alt" onClick={() => setView('end')}>Finish for today</button></div></Shell>;
   if (view === 'end') return <Shell quiet><Heading>Finish for today</Heading><p>A parent or guardian can choose what happens next.</p><section className="card"><h2>Come back later</h2><p>Close this page. To carry on, choose Start Assessment on our website and confirm the same email address. The saved answers will be waiting.</p></section>{answered > 0 && <section className="card"><h2>Send what is finished</h2><p>Your answers so far will be reviewed. Some skills will be listed as not assessed.</p><button className="btn alt" onClick={() => setView('help')}>Send now</button></section>}<button className="btn" onClick={load}>Go back to the questions</button></Shell>;
   const it = q!.question, writing = it.format === 'text', note = it.passage && (q!.grade === 0 ? 'Listen first. A grown-up can read this aloud.' : `Read this ${/poem|play/.test(it.passage.genre) && !/and/.test(it.passage.genre) ? it.passage.genre : 'text'} first. You can look back at it at any time.${young ? ' Try to read it yourself.' : ''}`), has = Array.isArray(val) ? (it.format === 'order' ? val.length === it.choices!.length : val.length > 0) : !!val.trim();

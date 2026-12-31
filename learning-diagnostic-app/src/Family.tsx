@@ -4,7 +4,7 @@ import { API_URL, CONTACT } from './settings';
 import { Alert, Field, Heading, Loading, Shell } from './ui';
 import { keepToken } from './Assess';
 
-export interface Config { open: boolean; emailReady: boolean; subjects: string[]; consents: Record<string, string>; contactEmail: string; durations: { minGrade: number; maxGrade: number; min: number; max: number }[]; curricula: { code: string; name: string }[] }
+export interface Config { open: boolean; emailReady: boolean; subjects: string[]; consents: Record<string, string>; contactEmail: string; durations: { minGrade: number; maxGrade: number; min: number; max: number }[]; bothDurations?: { minGrade: number; maxGrade: number; min: number; max: number }[]; curricula: { code: string; name: string }[] }
 const SUBJECTS: [string, string][] = [['math', 'Mathematics'], ['ela', 'English Language Arts'], ['combined', 'Mathematics and English together']];
 function useConfig() {
   const [c, set] = useState<Config | null | 'none'>(null);
@@ -26,7 +26,7 @@ export function Landing() {
     <div className="cols">
       <section className="card"><h2>What it covers</h2><p>Kindergarten to Grade 8. Questions adapt to your child’s answers, one skill at a time.</p>
         <ul className="plain">{SUBJECTS.map(([k, n]) => <li key={k}><b>{n}</b>{on && !c.subjects.includes(k) && <span className="tag">In preparation</span>}</li>)}</ul>
-        <h3>Estimated time for one subject</h3><ul className="plain">{times.map(t => <li key={t.minGrade}>{gradeName(t.minGrade)} to Grade {t.maxGrade}: {t.min} to {t.max} minutes</li>)}</ul></section>
+        <h3>Estimated time for one subject</h3><ul className="plain">{times.map(t => <li key={t.minGrade}>{gradeName(t.minGrade)} to Grade {t.maxGrade}: {t.min} to {t.max} minutes</li>)}</ul>{on && !!c.bothDurations?.length && <p>There is also a shorter screening of both subjects together, which takes about 30 minutes.</p>}</section>
       <section className="card"><h2>For parents and guardians</h2><ul>
         <li>Stay nearby and allow plenty of time to think.</li><li>Please do not give answers, teach the topic or show whether an answer is right or wrong.</li><li>You can read questions aloud and type an answer your child says.</li><li>Tell us when you helped, or when a topic has not been taught yet.</li><li>Take a break at any time. You can come back later.</li></ul></section>
       <section className="card"><h2>What happens afterwards</h2><p>We confirm by email that the answers arrived. An Avibog Nest educator then reviews them before a detailed report is sent to you. You will not see automatic scores.</p>
@@ -80,7 +80,7 @@ function ChildForm({ c, who, busy, submit }: { c: Config; who: Learner | null; b
       <Field label="Age">{a => <input {...a} name="age" type="number" min={3} max={18} defaultValue={who?.age} required />}</Field></div>
     <div className="pair"><Field label="Current grade">{a => <select {...a} name="grade" defaultValue={who?.grade ?? ''} required><option value="" disabled>Choose a grade</option>{[0, 1, 2, 3, 4, 5, 6, 7, 8].map(g => <option key={g} value={g}>{gradeName(g)}</option>)}</select>}</Field>
       <Field label="Point in the school year">{a => <select {...a} name="yearPoint" defaultValue="" required><option value="" disabled>Choose one</option><option value="beginning">Beginning</option><option value="middle">Middle</option><option value="end">End</option></select>}</Field></div>
-    <fieldset><legend>Subject</legend>{SUBJECTS.map(([k, n], i) => { const open = c.subjects.includes(k); return <label key={k} className={`pick ${open ? '' : 'off'}`}><input type="radio" name="subject" value={k} disabled={!open} defaultChecked={open && i === SUBJECTS.findIndex(s => c.subjects.includes(s[0]))} required /><span>{n}{!open && <span className="tag">In preparation</span>}</span></label>; })}</fieldset>
+    <fieldset><legend>Subject</legend>{SUBJECTS.map(([k, n], i) => { const open = c.subjects.includes(k); return <label key={k} className={`pick ${open ? '' : 'off'}`}><input type="radio" name="subject" value={k} disabled={!open} defaultChecked={open && i === SUBJECTS.findIndex(s => c.subjects.includes(s[0]))} required /><span>{n}{!open && <span className="tag">In preparation</span>}</span></label>; })}{!!c.bothDurations?.length && <label className="pick"><input type="radio" name="subject" value="both" required /><span>Both subjects, shorter<br /><small>About 30 minutes, with a rest between the two halves. Fewer skills are checked in each subject, and there is no writing task.</small></span></label>}</fieldset>
     {area('concerns', 'What concerns you about your child’s learning?', 2000)}
     {area('supportTopics', 'Topics your child needs help with', 2000)}
     <details><summary>Add more details (optional)</summary>

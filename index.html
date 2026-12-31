@@ -1501,6 +1501,8 @@ var CONFIG={
   demoFormEmbedUrl:'',  // optional: the src address from Google Form > Send > Embed (works on your own published site)
   contactFormUrl:'',
   registrationFormUrl:'https://forms.gle/Xj8GWE38GmAtb6MN7',  // Parent/Student Registration Form link (button stays hidden while empty)    // optional: Google Form for general inquiries (button stays hidden while empty)
+  /* INTERNAL: the address of the private dashboard. While it is empty, the inquiry form works exactly as before and nothing is stored. */
+  inquiryUrl:'',
   /* INTERNAL: only LinkedIn has been confirmed. Other links stay hidden until you add them. */
   social:{linkedin:'https://www.linkedin.com/in/idong-e-23097819',instagram:'',facebook:'',youtube:'',tiktok:''}
   /* INTERNAL: demo hours shown as Eastern Time, subject to final confirmation. */
@@ -1703,6 +1705,7 @@ route(true);
 /* ---------- inquiry form ---------- */
 var form=$('#inquiryForm'),res=$('#inqResult'),lastText='';
 function setErr(id,errId,msg){var el=document.getElementById(id);document.getElementById(errId).textContent=msg||'';if(msg)el.setAttribute('aria-invalid','true');else el.removeAttribute('aria-invalid')}
+if(CONFIG.inquiryUrl){var note=document.createElement('p');note.className='muted';note.textContent='Avibog Nest also saves what you write here, so that we can reply to you.';form.insertBefore(note,form.querySelector('button[type=submit]'))}
 form.addEventListener('submit',function(e){
   e.preventDefault();
   var name=$('#inqName').value.trim(),grade=$('#inqGrade').value,email=$('#inqEmail').value.trim(),msg=$('#inqMsg').value.trim();
@@ -1715,6 +1718,7 @@ form.addEventListener('submit',function(e){
   if(msg)L.push('','Message: '+msg);
   if(email)L.push('','You can reach me at: '+email);
   lastText=L.join('\n');
+  if(CONFIG.inquiryUrl&&window.fetch)fetch(CONFIG.inquiryUrl,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'inquiry_send',name:name,email:email,grade:grade,subjects:subs,message:msg})}).catch(function(){});
   $('#inqText').textContent=lastText;
   var wa=$('#inqWa'),u=waUrl(lastText);
   if(u){wa.href=u;wa.target='_blank';wa.rel='noopener noreferrer';wa.classList.remove('is-unset')}

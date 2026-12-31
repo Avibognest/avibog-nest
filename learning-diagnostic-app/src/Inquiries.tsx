@@ -1,0 +1,14 @@
+import { useState } from 'react';
+import { ask, useAsk, when } from './staff-kit';
+import { Alert, Field, Heading } from './ui';
+const STATE: [string, string][] = [['inquiry_received', 'New'], ['contacted', 'Contacted'], ['assessment_started', 'Assessment started'], ['closed', 'Closed']];
+export default function Inquiries() {
+  const [status, setStatus] = useState(''), { d, wait, load } = useAsk('inquiry_list', { status }); if (!d) return wait;
+  return <><Heading sub="Messages that visitors sent with the inquiry form on the website.">Inquiries</Heading><div className="statusrow" role="group" aria-label="Show by status"><button type="button" aria-pressed={status === ''} onClick={() => setStatus('')}>All</button>{STATE.map(([k, n]) => <button type="button" key={k} aria-pressed={status === k} onClick={() => setStatus(k)}>{n} <b>{d.counts[k] ?? 0}</b></button>)}</div>
+    {d.inquiries.length ? d.inquiries.map((i: any) => <One key={`${i.id}${i.status}${i.code}`} i={i} done={load} />) : <p className="empty">No inquiries here yet. They appear once the website form is connected to this dashboard.</p>}</>;
+}
+function One({ i, done }: { i: any; done: () => Promise<unknown> }) {
+  const [f, setF] = useState({ status: i.status, notes: i.notes ?? '', code: i.code ?? '' }), [err, setErr] = useState(''), [ok, setOk] = useState(false), [busy, setBusy] = useState(false);
+  return <section className="card"><div className="rowline"><h2>{i.name}</h2><span className="status">{STATE.find(s => s[0] === i.status)?.[1]}</span></div><p className="note">{when(i.at)}. {i.grade}{i.subjects.length > 0 && `. ${i.subjects.join(', ')}`}</p>{i.message && <p className="words">{i.message}</p>}<p>{i.email ? <><b>Email given:</b> {i.email} <small>(not confirmed)</small></> : 'No email address was given.'}{i.code && <> <a href={`#/staff/learner/${i.code}`}>Open {i.code}</a></>}</p><Alert>{err}</Alert>
+    <form onSubmit={async e => { e.preventDefault(); setBusy(true); setErr(''); setOk(false); try { await ask('inquiry_save', { id: i.id, ...f }, false); setOk(true); await done(); } catch (x) { setErr((x as Error).message); } setBusy(false); }}><div className="filters"><Field label="Status">{a => <select {...a} value={f.status} onChange={e => setF({ ...f, status: e.target.value })}>{STATE.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select>}</Field><Field label="Learner code" optional>{a => <input {...a} value={f.code} onChange={e => setF({ ...f, code: e.target.value.trim() })} />}</Field><Field label="Private notes" optional>{a => <input {...a} maxLength={4000} value={f.notes} onChange={e => setF({ ...f, notes: e.target.value })} />}</Field></div><button className="btn alt" disabled={busy}>Save</button> <span role="status" className="saved">{ok ? 'Saved.' : ''}</span></form></section>;
+}
