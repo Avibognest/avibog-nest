@@ -97,6 +97,10 @@ export const brief = (r: Report) => subjects(r).map(p => { const rows = p.breakd
   return { subject: p.subject, title: p.title, counts: p.counts, language: p.language, rows, correct: rows.reduce((n, k) => n + k.correct, 0), outOf: rows.reduce((n, k) => n + k.outOf, 0), used: RANK.filter(k => rows.some(x => result(x) === k)), none: p.none.map(k => k.name), writing: p.writing, reasons: r.text.examples.map(e => ({ skill: rows.find(k => k.skillId === e.skillId)?.name, possible: e.possible })).filter((e): e is { skill: string; possible: string } => !!e.skill && !!e.possible && !/does not show why/.test(e.possible)).slice(0, 2) }; });
 /** Patterns in the way of working, in neutral words. That nobody watched the work at home is already said at the top. */
 export const patternsSeen = (r: Report) => r.text.approach.filter(a => a.source === 'answers' && !/completed at home/.test(a.text)).map(a => a.text);
+/** Skills that wait for the same reason are named together, so that the reason is read once. */
+export const waiting = (xs: { skill: string; why: string }[]) => { const by = new Map<string, string[]>(); for (const x of xs) by.set(x.why, [...(by.get(x.why) ?? []), x.skill]); return [...by].map(([why, ks]) => ({ skill: ks.join('; '), why: ks.length > 1 ? why.replace(/^It is /, 'They are ').replace('rest on it, or it was', 'rest on them, or they were').replace('so it can', 'so they can') : why })); };
+/** Areas of language with the same answer share one line. */
+export const areasOf = (xs: { area: string; seen: string }[]) => { const by = new Map<string, string[]>(); for (const x of xs) by.set(x.seen, [...(by.get(x.seen) ?? []), x.area]); return [...by].map(([seen, as]) => ({ area: as.join('; '), seen })); };
 export const ORDER_NOTE = 'The order looks at how many later skills rest on a skill, how difficult it was, and how important it is for teaching. The reviewer checks it and can change it.';
 export const PROVISIONAL = 'This is a first suggestion that rests on the results in this report. The final arrangement and any fees are agreed with you privately.';
 export const INSUFFICIENT = 'Insufficient evidence';
