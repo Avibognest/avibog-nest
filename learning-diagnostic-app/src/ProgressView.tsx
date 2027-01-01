@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { call, gradeName } from './api';
 import { Bullets, Head, Mark, Motto, Sample, Sec, Seen } from './parts';
-import { ALONE, NO_ALONE, aloneLine, aloneRows, aloneSays, about, approved, footer, HOW, LIMITS, monthName, NOW, NOW_SHAPE, rows, type ProgressReport } from './progress-model';
+import { ALONE, NO_ALONE, aloneLine, aloneParts, gapNote, LEVEL_MEANS, aloneRows, aloneSays, about, approved, footer, HOW, LIMITS, monthName, NOW, NOW_SHAPE, rows, type ProgressReport } from './progress-model';
 import { day, paragraphs } from './report-model';
 import { API_URL, CONTACT } from './settings';
 import { Heading, Loading, Shell } from './ui';
@@ -12,7 +12,7 @@ export function ProgressView({ r }: { r: ProgressReport }) {
     {!m.approvedAt && <p className="rdraft"><b>Draft.</b> This version has not been approved and must not be shared with a family.</p>}
     <Sec n={1} title={`${f.firstName} in ${monthName(f.month)}`}><dl className="rfacts">{about(r).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></Sec>
     <Sec n={2} title="This month">{paragraphs(t.summary).map((x, i) => <p key={i}>{x}</p>)}{t.wins.length > 0 && <><h3>What went well</h3><Bullets xs={t.wins} /></>}{t.comment && <blockquote><b>{m.reviewer ? `A note from ${m.reviewer}` : 'A note from the reviewer'}</b>{paragraphs(t.comment).map((x, i) => <p key={i}>{x}</p>)}</blockquote>}</Sec>
-    <Sec n={3} title="Monthly independent assessment">{!f.alone?.length ? <p>{NO_ALONE}</p> : <><p className="note">{ALONE}</p>{f.alone.map(a => <div key={a.on}><p><b>{aloneLine(a)}</b></p>{a.skills.map(k => <div className="pgoal" key={k.skillId}><h3>{k.skill} <small>{gradeName(k.grade)}</small></h3><p>{aloneSays(k)}</p><dl>{aloneRows(k).map(([x, y]) => <div key={x}><dt>{x}</dt><dd>{y}</dd></div>)}</dl></div>)}</div>)}</>}</Sec>
+    <Sec n={3} title="Monthly independent assessment">{!f.alone?.length ? <p>{NO_ALONE}</p> : <><p className="note">{ALONE}</p>{f.alone.map(a => <div key={a.on}><p><b>{aloneLine(a)}</b></p>{gapNote(a) && <p className="card notice">{gapNote(a)}</p>}<dl className="rfacts">{aloneParts(a).map(([x, y]) => <div key={x}><dt>{x}</dt><dd>{y}</dd></div>)}</dl><p className="note">{LEVEL_MEANS}</p>{a.skills.map(k => <div className="pgoal" key={k.skillId}><h3>{k.skill} <small>{gradeName(k.grade)}</small></h3><p>{aloneSays(k)}</p><dl>{aloneRows(k).map(([x, y]) => <div key={x}><dt>{x}</dt><dd>{y}</dd></div>)}</dl></div>)}</div>)}</>}</Sec>
     <Sec n={4} title="Learning goals in lessons"><p className="note">{HOW}</p>
       {f.goals.map(g => { const w = t.goals.find(x => x.goalId === g.goalId); return <div className="pgoal" key={g.goalId}><h3>{g.skill} <small>{gradeName(g.grade)}</small></h3><p>{g.objective}</p><dl>
         <div><dt>Where it stands</dt><dd><span className="rtag"><Mark k={NOW_SHAPE[g.now]} /><span>{NOW[g.now]}</span></span>{g.met && <><br /><small>The tutor marked this goal as reached.</small></>}</dd></div>
