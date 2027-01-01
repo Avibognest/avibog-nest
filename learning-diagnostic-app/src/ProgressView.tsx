@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { call, gradeName } from './api';
-import { Bullets, Head, Mark, Sample, Sec, Seen } from './parts';
+import { Bullets, Head, Mark, Motto, Sample, Sec, Seen } from './parts';
 import { about, approved, footer, HOW, LIMITS, monthName, NOW, NOW_SHAPE, rows, type ProgressReport } from './progress-model';
 import { day, paragraphs } from './report-model';
 import { API_URL, CONTACT } from './settings';
@@ -8,7 +8,7 @@ import { Heading, Loading, Shell } from './ui';
 /** The monthly report as a family sees it. The PDF uses the same sections in the same order. */
 export function ProgressView({ r }: { r: ProgressReport }) {
   const t = r.text, f = r.facts, m = r.meta;
-  return <article className={`report ${m.fictional ? 'sample' : ''}`} aria-label="Monthly Progress Report"><Head org={m.organization} title="Monthly Progress Report" /><Sample on={m.fictional} />
+  return <article className={`report ${m.fictional ? 'sample' : ''}`} aria-label="Monthly Progress Report"><Head title="Monthly Progress Report" /><Sample on={m.fictional} />
     {!m.approvedAt && <p className="rdraft"><b>Draft.</b> This version has not been approved and must not be shared with a family.</p>}
     <Sec n={1} title={`${f.firstName} in ${monthName(f.month)}`}><dl className="rfacts">{about(r).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></Sec>
     <Sec n={2} title="This month">{paragraphs(t.summary).map((x, i) => <p key={i}>{x}</p>)}{t.wins.length > 0 && <><h3>What went well</h3><Bullets xs={t.wins} /></>}{t.comment && <blockquote><b>{m.reviewer ? `A note from ${m.reviewer}` : 'A note from the reviewer'}</b>{paragraphs(t.comment).map((x, i) => <p key={i}>{x}</p>)}</blockquote>}</Sec>
@@ -19,7 +19,7 @@ export function ProgressView({ r }: { r: ProgressReport }) {
     <Sec n={4} title="Learning behaviors and observations"><Seen xs={t.behaviors} name={f.firstName} month /></Sec>
     <Sec n={5} title="Next month"><Bullets xs={t.next} />{t.home.length > 0 && <><h3>How you can help at home</h3><Bullets xs={t.home} /></>}</Sec>
     <Sec n={6} title="Limitations"><Bullets xs={LIMITS} /><p>Questions? Write to <a href={`mailto:${m.contactEmail}`}>{m.contactEmail}</a>.</p></Sec>
-    <footer className="rfoot"><p><b>{m.founder}</b><br />{m.founderTitle}<br />{m.organization}</p><p>{footer(r)}<br />{approved(r)}</p></footer></article>;
+    <footer className="rfoot"><p><b>{m.founder}</b><br />{m.founderTitle}<br />{m.organization}</p><p>{footer(r)}<br />{approved(r)}</p><Motto /></footer></article>;
 }
 export function ProgressPdf({ r, alt = true }: { r: ProgressReport; alt?: boolean }) {
   const [st, set] = useState<'' | 'busy' | 'bad'>('');

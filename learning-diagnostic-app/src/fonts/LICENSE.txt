@@ -3,3 +3,4 @@ Fraunces, Copyright 2018 The Fraunces Project Authors
 Noto Sans, Copyright 2022 The Noto Project Authors
 All three are licensed under the SIL Open Font License, Version 1.1: https://openfontlicense.org
 These copies contain only the letters needed for reports.
+Lato, Copyright 2010-2014 tyPoland Lukasz Dziedzic, and Noto Sans Math, Copyright 2022 The Noto Project Authors, are also licensed under the SIL Open Font License, Version 1.1.
