@@ -6,25 +6,29 @@ import { Passage, Picture, spoken, type PassageText } from './passage';
 import { clock } from './work-clock';
 import { MathText, ShapeIcon, Visual } from './visuals';
 
-// Only a temporary random key is kept, in this browser tab. No name or answer is stored on the device.
+// A temporary random key and the one answer in progress are kept, in this browser tab only. Closing the tab removes both. No name is stored on the device.
 const KEY = 'avibog-assessment';
 export const keepToken = (t: string) => sessionStorage.setItem(KEY, t);
 interface Q { firstName: string; grade: number; itemId: number; number: number; section: string; suggestBreak: boolean; again?: number; enoughForNow?: boolean; timer?: { usedMinutes: number; minutes: number; limit: boolean }; question: { prompt: string; format: 'choice' | 'number' | 'order' | 'multi' | 'word' | 'text'; choices?: string[]; visual?: any; unit?: string; hint?: string; passage?: PassageText; pictures?: 'sounds' | 'named'; aloud?: 'all' | 'question' } }
 const RESTED = 'avibog-rested'; // the offer to rest after the suggested time was made once
-const DRAFT = 'avibog-writing'; // the writing in progress, in this tab only, so a refresh does not lose it
+const DRAFT = 'avibog-draft'; // the answer in progress, in this tab only, so a refresh or a lost connection does not lose it
+const draft = { keep: (item: number, v: string | string[]) => { try { sessionStorage.setItem(DRAFT, JSON.stringify({ item, v })); } catch { /* the answer stays on the screen */ } }, clear: () => sessionStorage.removeItem(DRAFT), read: (item: number): string | string[] | null => { try { const d = JSON.parse(sessionStorage.getItem(DRAFT) ?? 'null'); return d?.item === item && d.v?.length ? d.v : null; } catch { return null; } } };
+type Saving = '' | 'editing' | 'saving' | 'offline' | 'failed' | 'recovered';
+const SAYS: Record<Exclude<Saving, ''>, string> = { editing: 'Not saved yet. Choose “Save my answer” when you are ready.', saving: 'Saving your answer…', offline: 'No connection. This answer is not saved yet. It is kept on this page, and we will send it as soon as the connection is back. Please keep this page open.', failed: 'This answer is not saved yet. It is still on this page. Please choose “Try again”.', recovered: 'We found the answer you had started. It is not saved yet. Please check it, then save it.' };
 const SHAPES = ['circle', 'square', 'triangle', 'star', 'rectangle', 'hexagon'];
 
 export function Assess() {
   const [token, setToken] = useState(() => sessionStorage.getItem(KEY)), [half, setHalf] = useState<{ token: string; finished: string; next: string } | null>(null);
   const [q, setQ] = useState<Q | null>(null), [view, setView] = useState<'load' | 'ask' | 'saved' | 'break' | 'enough' | 'again' | 'end' | 'help' | 'half' | 'thanks' | 'lost'>('load');
-  const [val, setVal] = useState<string | string[]>(''), [helped, setHelped] = useState(false), [heard, setHeard] = useState(false), [left, setLeft] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [change, setChange] = useState(false), [name, setName] = useState(''), [answered, setAnswered] = useState(0);
+  const [val, setVal] = useState<string | string[]>(''), [helped, setHelped] = useState(false), [heard, setHeard] = useState(false), [left, setLeft] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [change, setChange] = useState(false), [name, setName] = useState(''), [answered, setAnswered] = useState(0), [saving, setSaving] = useState<Saving>(''), [savedAt, setSavedAt] = useState(''), [told, setTold] = useState('');
+  const waiting = useRef<'answered' | 'skipped' | 'not_taught' | null>(null); // what could not be sent yet. Until it is sent, the answer cannot change, so two different answers can never cross
   const fresh = useRef(true), offered = useRef(0), looking = useRef(false);
   useEffect(() => clock.watch(), []);
   const fail = (e: unknown) => { if (e instanceof ApiError && e.code === 'session_expired') setView('lost'); setErr(e instanceof ApiError ? e.message : 'Something went wrong. Please try again.'); };
   const load = useCallback(async (more: object = {}) => {
     setBusy(true); setErr('');
     try { const events = clock.events(), r = await call('next', { token, events, fresh: fresh.current, ...more }, { retry: true }); fresh.current = false; clock.sent(events.length); if (r.submitted) { sessionStorage.removeItem(KEY); clock.clear(); return setView('thanks'); } setName(r.firstName); if (r.nextPart) { setHalf(r.nextPart); return setView('half'); } if (r.done) return setView('help');
-      setQ(r); setAnswered(r.number - 1); { const d = sessionStorage.getItem(DRAFT) ?? ''; setVal(r.question.format === 'text' && d.startsWith(`${r.itemId}:`) ? d.slice(`${r.itemId}:`.length) : ''); } setHelped(false); setHeard(false); setChange(false);
+      setQ(r); setAnswered(r.number - 1); { const d = draft.read(r.itemId); setVal(d ?? ''); setSaving(d ? 'recovered' : ''); } waiting.current = null; setTold(''); setHelped(false); setHeard(false); setChange(false);
       // An offered rest is a real break: the server is told, so the time is never counted as work.
       const rest = (v: 'break' | 'enough') => { call('pause', { token }, { retry: true }).catch(() => undefined); setView(v); };
       if (r.again && !looking.current) return setView('again'); if (r.enoughForNow && !sessionStorage.getItem(RESTED)) { sessionStorage.setItem(RESTED, '1'); return rest('enough'); } if (r.suggestBreak && offered.current !== r.number) { offered.current = r.number; return rest('break'); } clock.open(r.itemId); setView('ask'); }
@@ -32,14 +36,18 @@ export function Assess() {
   }, [token]);
   useEffect(() => { if (token && API_URL) load(); else setView('lost'); }, [load, token]);
   const save = async (state: 'answered' | 'skipped' | 'not_taught') => {
-    if (busy || !q) return; clock.stop(); setBusy(true); setErr(''); const ms = clock.read(), events = clock.events();
-    try { if (change) await call('revise', { token, itemId: q.itemId, answer: val }, { retry: true }); else { await call(q.again ? 'look_again' : 'answer', { token, itemId: q.itemId, answer: val, ...(q.again ? { leave: state !== 'answered' } : { state }), assisted: helped, readAloud: heard, ms, events }, { retry: true }); clock.sent(events.length); } if (q.question.format === 'text') sessionStorage.removeItem(DRAFT); setAnswered(q.number); if (state !== 'answered') { setBusy(false); return load(); } setView('saved'); }
-    catch (e) { clock.open(q.itemId); fail(e); } finally { setBusy(false); }
+    if (busy || !q) return; clock.stop(); setSaving('saving'); setBusy(true); setErr(''); const ms = clock.read(), events = clock.events();
+    try { if (change) await call('revise', { token, itemId: q.itemId, answer: val }, { retry: true }); else { const r = await call(q.again ? 'look_again' : 'answer', { token, itemId: q.itemId, answer: val, ...(q.again ? { leave: state !== 'answered' } : { state }), assisted: helped, readAloud: heard, ms, events }, { retry: true }); clock.sent(events.length); if (r.different) { if (state === 'answered' && r.was === 'answered' && !q.again && q.question.format !== 'text') await call('revise', { token, itemId: q.itemId, answer: val }, { retry: true }); else setTold('An earlier reply to this question had already arrived, and that one is saved. Please tell us if it is not right.'); } } waiting.current = null; draft.clear(); setSaving(''); setSavedAt(new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })); setAnswered(q.number); if (state !== 'answered') { setBusy(false); return load(); } setView('saved'); }
+    catch (e) { clock.open(q.itemId); const gone = e instanceof ApiError && e.code === 'offline'; if (gone || !(e instanceof ApiError) || e.code === 'server_error') { waiting.current = state; setSaving(gone ? 'offline' : 'failed'); setErr(''); } else { waiting.current = null; setSaving('editing'); fail(e); } } finally { setBusy(false); }
   };
+  const again = useRef(save); again.current = save;
+  // When the connection comes back, the waiting answer is sent once. The server keeps one copy, so it is never stored twice.
+  useEffect(() => { const back = () => { if (waiting.current) again.current(waiting.current); }, leave = (e: BeforeUnloadEvent) => { if (waiting.current) e.preventDefault(); }; addEventListener('online', back); addEventListener('beforeunload', leave); return () => { removeEventListener('online', back); removeEventListener('beforeunload', leave); }; }, []);
+  const held = saving === 'offline' || saving === 'failed';
   const rest = async () => { setErr(''); clock.stop(); try { await call('pause', { token }, { retry: true }); setView('break'); } catch (e) { fail(e); } };
   const young = (q?.grade ?? 3) <= 2;
   const top = view === 'ask' || view === 'saved' ? <button className="btn quietbtn" onClick={rest}>Take a break</button> : undefined;
-  if (view === 'lost') return <Shell><Heading>Let’s find your place</Heading><p>{err || 'This page has no assessment open.'}</p><p>Answers already saved are safe. A parent or guardian can confirm their email address to carry on.</p><a className="btn big" href="#/start">Continue</a></Shell>;
+  if (view === 'lost') return <Shell><Heading>Let’s find your place</Heading><p>{err || 'This page has no assessment open.'}</p><p>Every answer that showed “Saved” is with us. An answer that was not saved yet may be back when you carry on in this same tab. A parent or guardian can confirm their email address to carry on.</p><a className="btn big" href="#/start">Continue</a></Shell>;
   if (view === 'load' || (busy && !q)) return <Shell quiet>{err ? <><Alert>{err}</Alert><button className="btn" onClick={() => load()}>Try again</button></> : <Loading what="Getting your next question" />}</Shell>;
   if (view === 'thanks') return <Shell><Heading>Thank you. The assessment has been received.</Heading><p>All answers are safely saved. An Avibog Nest educator will review them, and a report will follow by email once that review is complete.</p>{left && <p><b>{left} is still waiting.</b> Do it whenever it suits your child. Choose Start Assessment on our website and confirm the same email address.</p>}<p><b>Understanding first. Confidence always.</b></p><a className="btn" href="../index.html">Back to the website</a></Shell>;
   if (view === 'help') return <Help name={name} token={token!} done={() => { sessionStorage.removeItem(KEY); sessionStorage.removeItem(RESTED); clock.clear(); setView('thanks'); }} lost={fail} />;
@@ -51,15 +59,16 @@ export function Assess() {
   const it = q!.question, writing = it.format === 'text', note = it.passage && (q!.grade === 0 ? 'Listen first. A grown-up can read this aloud.' : `Read this ${/poem|play/.test(it.passage.genre) && !/and/.test(it.passage.genre) ? it.passage.genre : 'text'} first. You can look back at it at any time.${young ? ' Try to read it yourself.' : ''}`), has = Array.isArray(val) ? (it.format === 'order' ? val.length === it.choices!.length : val.length > 0) : !!val.trim();
   return <Shell quiet right={top}><div className={`ask-area ${young ? 'young' : ''}`}>
     <p className="steps">{q!.section} · {writing ? 'Last part: a short piece of writing' : q!.again ? 'A question you skipped' : `Question ${q!.number}`}</p>{q!.timer && view === 'ask' && <Timer t={q!.timer} />}<Alert>{err}</Alert>
-    {view === 'saved' ? <div className="savedbox"><Heading>Response recorded.</Heading><p>Ready for the next question?</p><div className="stack"><button className="btn big" disabled={busy} onClick={() => load()}>{busy ? 'One moment…' : 'Next question'}</button>{!writing && !q!.again && <button className="btn alt" disabled={busy} onClick={() => { setChange(true); setView('ask'); }}>Change my answer</button>}</div></div>
-      : <form onSubmit={e => { e.preventDefault(); if (has) save('answered'); }}>{it.passage && <Passage p={it.passage} note={note || undefined} />}<div className="prompt"><Heading key={q!.itemId}><MathText s={it.prompt} /></Heading><Speak q={it} listen={q!.grade === 0} /></div>
+    {view === 'saved' ? <div className="savedbox"><Heading>Response recorded.</Heading><p className="savestate ok">Saved at {savedAt}.</p>{told && <p className="savestate wait">{told}</p>}<p>Ready for the next question?</p><div className="stack"><button className="btn big" disabled={busy} onClick={() => load()}>{busy ? 'One moment…' : 'Next question'}</button>{!writing && !q!.again && <button className="btn alt" disabled={busy} onClick={() => { setChange(true); setView('ask'); }}>Change my answer</button>}</div></div>
+      : <form onSubmit={e => { e.preventDefault(); if (held) save(waiting.current ?? 'answered'); else if (has) save('answered'); }}>{it.passage && <Passage p={it.passage} note={note || undefined} />}<div className="prompt"><Heading key={q!.itemId}><MathText s={it.prompt} /></Heading><Speak q={it} listen={q!.grade === 0} /></div>
         {it.visual && <Visual v={it.visual} />}
-        <Answer key={`${q!.itemId}`} q={it} val={val} young={young} set={v => { setVal(v); if (writing) sessionStorage.setItem(DRAFT, `${q!.itemId}:${v}`); }} />
+        <fieldset className="plainset" disabled={held || busy}><Answer key={`${q!.itemId}`} q={it} val={val} young={young} set={v => { setVal(v); setSaving(v.length ? 'editing' : ''); if (!change) draft.keep(q!.itemId, v); }} /></fieldset>
         {!writing && q!.section === 'Mathematics' && <Scratch key={`s${q!.itemId}`} />}
         {!change && <label className="check small"><input type="checkbox" checked={helped} onChange={e => setHelped(e.target.checked)} /><span>{writing ? 'An adult helped with the words or ideas' : 'An adult gave a hint or explained this one'}</span></label>}{!change && !writing && it.passage && q!.grade > 0 && <label className="check small"><input type="checkbox" checked={heard} onChange={e => setHeard(e.target.checked)} /><span>An adult read the text aloud</span></label>}
         {!change && !writing && young && <p className="note">For the grown-up: reading the question aloud and typing your child’s answer are fine. They do not count as help.</p>}
-        <button className="btn big" disabled={!has || busy}>{busy ? 'Saving…' : 'Save my answer'}</button>
-        {!change && <div className="links"><button type="button" className="link" disabled={busy} onClick={() => save('skipped')}>{writing ? 'I would rather not write today' : q!.again ? 'Leave this one' : 'Skip this one for now'}</button>{!writing && !q!.again && <button type="button" className="link" disabled={busy} onClick={() => save('not_taught')}>We have not learned this yet</button>}</div>}</form>}
+        <p role="status" className={`savestate ${held ? 'wait' : saving === 'recovered' ? 'found' : ''}`}>{saving && SAYS[saving]}</p>
+        <button className="btn big" disabled={(!has && !held) || busy}>{busy ? 'Saving…' : held ? 'Try again' : 'Save my answer'}</button>
+        {!change && !held && <div className="links"><button type="button" className="link" disabled={busy} onClick={() => save('skipped')}>{writing ? 'I would rather not write today' : q!.again ? 'Leave this one' : 'Skip this one for now'}</button>{!writing && !q!.again && <button type="button" className="link" disabled={busy} onClick={() => save('not_taught')}>We have not learned this yet</button>}</div>}</form>}
   </div></Shell>;
 }
 

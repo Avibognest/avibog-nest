@@ -14,7 +14,7 @@ export async function call<T = any>(action: string, body: object = {}, o: { retr
     } catch (e) {
       if (e instanceof ApiError) throw e;
       if (o.retry && i < 3) { await wait(800 * 2 ** i); continue; }
-      throw new ApiError('offline', 'We could not reach Avibog Nest. Please check your internet connection and try again. Answers already saved are safe.');
+      throw new ApiError('offline', 'We could not reach Avibog Nest. Please check your internet connection and try again.');
     }
   }
 }

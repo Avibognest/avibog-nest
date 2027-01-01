@@ -68,3 +68,7 @@ td.wrap{white-space:normal!important;min-width:14rem}.entry{border:1px solid var
 .path li.done { border-left: 4px solid #4E8B3A; } .path li.next { border-left: 4px solid #F2A21B; } .path li.later { border-left: 4px solid #d9cfc2; }
 @media (max-width: 700px) { .path li { grid-template-columns: 28px 1fr; } .path li .status, .path li > span:last-child { grid-column: 2; justify-self: start; } }
 .rshort .asked { display: block; font-weight: 400; margin-top: .15rem; }
+.savestate{min-height:1.5em;margin:.75rem 0 .5rem;color:#4a4458}
+.savestate.ok{color:#1d5c3a;font-weight:700}
+.savestate.wait,.savestate.found{border-left:5px solid #b45f06;background:#fff6e5;color:#3b2a00;padding:.6rem .8rem;border-radius:6px}
+.plainset{border:0;margin:0;padding:0;min-width:0}

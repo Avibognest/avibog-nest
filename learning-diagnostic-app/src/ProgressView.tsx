@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Private, ReportDoor, useReport } from './ReportDoor';
 import { call, gradeName } from './api';
 import { Bullets, Head, Mark, Motto, Sample, Sec, Seen } from './parts';
 import { ALONE, NO_ALONE, aloneLine, aloneParts, gapNote, LEVEL_MEANS, aloneRows, aloneSays, about, approved, footer, HOW, LIMITS, monthName, NOW, NOW_SHAPE, rows, type ProgressReport } from './progress-model';
@@ -27,9 +28,9 @@ export function ProgressPdf({ r, alt = true }: { r: ProgressReport; alt?: boolea
   return <><button type="button" className={`btn ${alt ? 'alt' : ''}`} disabled={st === 'busy'} onClick={async () => { set('busy'); try { await (await import('./report-pdf')).downloadProgress(r); set(''); } catch (e) { console.warn('pdf', e); set('bad'); } }}>{st === 'busy' ? 'Making the PDF…' : 'Download as PDF'}</button>{st === 'bad' && <span role="alert">The PDF could not be made. Please try again.</span>}</>;
 }
 export default function FamilyProgress({ token }: { token: string }) {
-  const [d, setD] = useState<{ report: ProgressReport; expiresAt: string } | null>(null), [err, setErr] = useState('');
-  useEffect(() => { if (!API_URL) return setErr('Reports are not available on this website yet.'); call('progress_open', { token }, { retry: true }).then(setD, e => setErr(e.message)); }, [token]);
+  const { d, err, ask, passed, close } = useReport<{ report: ProgressReport; expiresAt: string }>('progress', token);
   if (err) return <Shell><Heading>Your progress report</Heading><div className="card notice"><p>{err}</p><p>Write to <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.</p></div></Shell>;
+  if (ask) return <ReportDoor kind="progress" token={token} passed={passed} />;
   if (!d) return <Shell><Loading what="Opening your report" /></Shell>;
-  return <Shell><div className="rtools"><ProgressPdf r={d.report} alt={false} /><p className="note">This private link works until {day(d.expiresAt)}. Please do not share it. Anyone who has it can read the report.</p></div><ProgressView r={d.report} /></Shell>;
+  return <Shell><div className="rtools"><ProgressPdf r={d.report} alt={false} /><Private until={day(d.expiresAt)} close={close} /></div><ProgressView r={d.report} /></Shell>;
 }
