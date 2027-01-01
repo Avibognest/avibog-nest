@@ -8,6 +8,7 @@ import Cleanup, { MoreTime } from './Cleanup';
 import Monthly from './Monthly';
 import ReportReview from './ReportReview';
 import Live, { StartLive } from './Live';
+import Pathway from './Pathway';
 import Plan, { Withdraw } from './Plan';
 import { monthName } from './progress-model';
 import Journey, { Records } from './Journey';
@@ -103,7 +104,7 @@ function Learner({ code }: { code: string }) {
     <section className="card"><h2>Learning background</h2><Facts xs={[['Point in school year', nice(l.yearPoint)], ['Curriculum', l.curriculum], ['Location', [l.region, l.country].filter(Boolean).join(', ')], ['Parent’s concerns', l.concerns], ['Topics needing support', l.supportTopics], ['Topics already taught', l.topicsTaught], ['Previous tutoring', l.previousTutoring], ['Support normally used', l.accommodations], ['Child enjoys', l.enjoys], ['Child finds difficult', l.findsHard], ['Child wants help with', l.wantsHelp]]} /></section></div>
     <StartLive code={l.code} grade={l.grade} />{d.isAdmin && <div className="cols"><Tutors code={l.code} tutors={d.tutors} done={load} /><ExtraTime key={l.extraTime} code={l.code} now={l.extraTime} done={load} /></div>}
     <h2>Assessments</h2><Table head={['Started', 'Subject', 'Type', 'Where', 'Status', 'Answers', 'Report']} empty="No assessments yet." rows={d.sessions.map((s: any) => [when(s.startedAt), SUBJ[s.subject], nice(s.type), nice(s.mode), <Status s={s.status} />, <a href={s.mode === 'tutor_led' && !s.submittedAt ? `#/staff/live/${s.id}` : `#/staff/assessment/${s.id}`}>{s.mode === 'tutor_led' && !s.submittedAt ? 'Continue' : 'Open'}</a>, s.submittedAt && <a href={`#/staff/report/${s.id}`}>{nice(s.reportStatus)}</a>])} />
-    <Journey code={l.code} /><Plan code={l.code} name={l.firstName} />{d.isOwner && <Records code={l.code} />}
+    <Pathway code={l.code} name={l.firstName} /><Journey code={l.code} /><Plan code={l.code} name={l.firstName} />{d.isOwner && <Records code={l.code} />}
     <h2>Consent</h2><Table head={['Consent', 'Wording version', 'Given', 'Withdrawn']} empty="No consent recorded." rows={d.consents.map((c: any) => [nice(c.type), c.version, when(c.at), when(c.withdrawnAt) || 'No'])} />{d.isAdmin && <Withdraw code={l.code} consents={d.consents} done={load} />}
     <h2>Emails</h2><Table head={['Email', 'Status', 'Tries', 'Problem']} empty="No emails recorded." rows={d.emails.map((e: any) => [nice(e.template), nice(e.status), e.attempts, e.error])} />
     <h2>Status history</h2><Table head={['When', 'Area', 'Change']} empty="No changes yet." rows={d.history.map((h: any) => [when(h.at), nice(h.area), `${h.from ? `${nice(h.from)} to ` : ''}${nice(h.to)}`])} /></>;

@@ -36,12 +36,13 @@ export function Landing() {
 }
 
 type Learner = { code: string; firstName: string; age: number; grade: number };
+interface Assigned { id: number; firstName: string; kind: string; subject: string; closesOn: string; minutes: [number, number]; accommodations: string | null }
 type Unfinished = { id: number; firstName: string; subject: string; answered: number; startedAt: string };
 export function Start() {
   const c = useConfig();
   const [step, setStep] = useState<'parent' | 'code' | 'who' | 'child' | 'ready'>('parent');
   const [p, setP] = useState({ name: '', email: '', confirmEmail: '', phone: '', website: '' }), [code, setCode] = useState('');
-  const [v, setV] = useState<{ token: string; learners: Learner[]; unfinished: Unfinished[] } | null>(null), [who, setWho] = useState<Learner | null>(null);
+  const [v, setV] = useState<{ token: string; learners: Learner[]; unfinished: Unfinished[]; assigned: Assigned[] } | null>(null), [who, setWho] = useState<Learner | null>(null);
   const [err, setErr] = useState(''), [busy, setBusy] = useState(false), [note, setNote] = useState(''), [ready, setReady] = useState({ firstName: '', resumed: false });
   const run = async (f: () => Promise<void>) => { if (busy) return; setBusy(true); setErr(''); setNote(''); try { await f(); } catch (e) { setErr(e instanceof ApiError ? e.message : 'Something went wrong. Please try again.'); if (e instanceof ApiError && e.code === 'session_expired') setStep('parent'); } finally { setBusy(false); } };
   if (c === null) return <Shell><Loading /></Shell>;
@@ -57,11 +58,12 @@ export function Start() {
       <Field label="Phone number" optional>{a => <input {...a} {...set('phone')} type="tel" autoComplete="tel" maxLength={40} />}</Field>
       <div className="hp" aria-hidden="true"><label>Website<input tabIndex={-1} autoComplete="off" {...set('website')} /></label></div>
       <button className="btn big" disabled={busy}>{busy ? 'Sending…' : 'Send my code'}</button></form>}
-    {step === 'code' && <form key="c" onSubmit={e => { e.preventDefault(); run(async () => { const r = await call('verify_code', { ...p, code }); setV(r); setStep(r.learners.length || r.unfinished.length ? 'who' : 'child'); }); }}><Heading sub={<>We sent a six-digit code to <b>{p.email}</b>. It can take a minute to arrive, and it may be in your spam folder.</>}>Check your email</Heading>
+    {step === 'code' && <form key="c" onSubmit={e => { e.preventDefault(); run(async () => { const r = await call('verify_code', { ...p, code }); setV(r); setStep(r.learners.length || r.unfinished.length || r.assigned?.length ? 'who' : 'child'); }); }}><Heading sub={<>We sent a six-digit code to <b>{p.email}</b>. It can take a minute to arrive, and it may be in your spam folder.</>}>Check your email</Heading>
       <Field label="Six-digit code">{a => <input {...a} className="code" inputMode="numeric" autoComplete="one-time-code" maxLength={7} value={code} onChange={e => setCode(e.target.value)} required />}</Field>
       <button className="btn big" disabled={busy}>{busy ? 'Checking…' : 'Confirm'}</button>
       <p className="links"><button type="button" className="link" disabled={busy} onClick={() => run(async () => { await call('start_verification', p); setCode(''); setNote('We sent a new code.'); })}>Send a new code</button><button type="button" className="link" onClick={() => { setErr(''); setStep('parent'); }}>Change my email address</button></p></form>}
     {step === 'who' && v && <div key="w"><Heading>Who is taking the assessment?</Heading>
+      {v.assigned?.length > 0 && <section className="card"><h2>Prepared for your child</h2>{v.assigned.map(a => <div key={a.id}><p><b>{a.firstName}</b>, {a.subject}. {a.kind === 'monthly_independent' ? 'This monthly assessment shows what your child can do alone.' : 'This short follow-up helps us understand the first results better.'} About {a.minutes[0]} to {a.minutes[1]} minutes. It is open until {new Date(`${a.closesOn}T12:00:00`).toLocaleDateString(undefined, { dateStyle: 'long' })}.</p>{a.accommodations && <p>Agreed support: {a.accommodations}</p>}<button className="btn" disabled={busy} onClick={() => run(async () => { const r = await call('start_assigned', { token: v.token, id: a.id }); keepToken(r.token); setReady({ firstName: r.firstName, resumed: false }); setStep('ready'); })}>Begin with {a.firstName}</button></div>)}</section>}
       {v.unfinished.length > 0 && <section className="card"><h2>Continue an unfinished assessment</h2>{v.unfinished.map(u => <p key={u.id} className="rowline"><span><b>{u.firstName}</b>, {u.subject}. {u.answered} answered.</span><button className="btn" disabled={busy} onClick={() => run(async () => { const r = await call('resume', { token: v.token, sessionId: u.id }); keepToken(r.token); setReady({ firstName: r.firstName, resumed: true }); setStep('ready'); })}>Continue</button></p>)}</section>}
       <section className="card"><h2>Start a new assessment</h2><div className="stack">{v.learners.map(l => <button key={l.code} className="btn alt" onClick={() => { setWho(l); setStep('child'); }}>{l.firstName}, {gradeName(l.grade)}</button>)}<button className="btn alt" onClick={() => { setWho(null); setStep('child'); }}>Add a child</button></div></section></div>}
     {step === 'child' && v && <ChildForm key={who?.code ?? 'new'} c={c} who={who} busy={busy} submit={b => run(async () => { const r = await call('start_assessment', { token: v.token, learnerCode: who?.code, ...b }); keepToken(r.token); setReady({ firstName: r.firstName, resumed: r.resumed }); setStep('ready'); })} />}
