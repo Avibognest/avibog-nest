@@ -3,7 +3,7 @@ import { gradeName } from './api';
 import { ask, nice, useAsk, when } from './staff-kit';
 import { Alert, Field, Heading } from './ui';
 import { ruleSet } from './work-model';
-const ROLE: [string, string, string][] = [['administrator', 'Administrator', 'Sees every learner, approves and sends reports.'], ['tutor', 'Tutor', 'Sees only assigned learners.'], ['question_reviewer', 'Question reviewer', 'Approves questions. Sees no family records.']];
+const ROLE: [string, string, string][] = [['administrator', 'Administrator', 'Sees every learner, approves and sends reports.'], ['tutor', 'Tutor', 'Sees only assigned learners.'], ['question_reviewer', 'Question reviewer', 'Checks and recommends questions. Only the super administrator approves them. Sees no family records.']];
 function Name({ p, busy, act }: { p: any; busy: boolean; act: (a: string, b: object, said: string) => Promise<boolean> }) {
   const [v, setV] = useState(p.name);
   return <form className="setrow" onSubmit={e => { e.preventDefault(); act('manage_person_name', { staffId: p.id, name: v }, 'Name saved.'); }}><Field label="Professional name" note="This name appears on approved reports. Use a first and last name.">{a => <input {...a} maxLength={120} required value={v} onChange={e => setV(e.target.value)} />}</Field>{v.trim() !== p.name && <button className="btn" disabled={busy}>Save name</button>}</form>;
