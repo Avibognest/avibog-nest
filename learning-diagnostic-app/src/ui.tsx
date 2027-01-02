@@ -8,7 +8,7 @@ export function Shell({ children, wide, quiet, right }: { children: ReactNode; w
       {right}
     </div></header>
     <main id="main" tabIndex={-1} className={wide ? 'wide' : ''}>{children}</main>
-    {!quiet && <footer><p><b>Understanding first. Confidence always.</b></p><p>The Learning Behind Learning</p><p><a href={WEBSITE}>Back to the Avibog Nest website</a></p></footer>}
+    {!quiet && <footer><p><b>Understanding first. Confidence always.</b></p><p>The Learning Behind Learning</p><p className="flinks"><a href="#/policy/privacy">Privacy Policy</a> <a href="#/policy/children">Children’s privacy</a> <a href="#/policy/terms">Terms of Use</a> <a href="#/policies">All policies</a> <a href="#/privacy">Privacy page for parents</a></p><p><a href={WEBSITE}>Back to the Avibog Nest website</a></p></footer>}
   </div>;
 }
 let moved = false;

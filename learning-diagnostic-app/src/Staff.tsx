@@ -14,6 +14,7 @@ import { monthName } from './progress-model';
 import Journey, { Records } from './Journey';
 import { People, Settings } from './Admin';
 import Inquiries from './Inquiries';
+import StaffPrivacy from './StaffPrivacy';
 import { Results, RubricForm, ScoreForm } from './Evidence';
 import { Passage } from './passage';
 import Work from './Work';
@@ -39,11 +40,11 @@ export default function Staff({ path }: { path: string[] }) {
   if (state === 'load') return <Shell><Loading /></Shell>;
   if (state !== 'in' || !me) return <Shell><Alert>{err}</Alert>{state === 'signin' ? <SignIn next={check} /> : <Second next={check} />}</Shell>;
   const out = async () => { await auth!.signOut(); setMe(null); setState('signin'); location.hash = '#/staff'; };
-  const [page = 'overview', id] = path, nav = [['overview', 'Overview'], ['learners', 'Learners'], ...(me.admin ? [['inquiries', 'Inquiries']] : []), ['questions', 'Question bank'], ...(me.roles.some(r => r === 'super_admin' || r === 'question_reviewer') ? [['review', 'Review questions']] : []), ...(me.roles.includes('super_admin') ? [['people', 'People'], ['settings', 'Settings'], ['cleanup', 'Cleanup']] : []), ['sign-in', 'My sign-in']];
+  const [page = 'overview', id] = path, nav = [['overview', 'Overview'], ['learners', 'Learners'], ...(me.admin ? [['inquiries', 'Inquiries'], ['privacy', 'Privacy']] : []), ['questions', 'Question bank'], ...(me.roles.some(r => r === 'super_admin' || r === 'question_reviewer') ? [['review', 'Review questions']] : []), ...(me.roles.includes('super_admin') ? [['people', 'People'], ['settings', 'Settings'], ['cleanup', 'Cleanup']] : []), ['sign-in', 'My sign-in']];
   return <Shell wide right={<div className="who"><span>{me.name}</span><button className="btn quietbtn" onClick={out}>Sign out</button></div>}>
     <nav className="tabs" aria-label="Dashboard">{nav.map(([k, n]) => <a key={k} href={`#/staff/${k}`} aria-current={page === k || (k === 'learners' && ['learner', 'assessment', 'report', 'live', 'monthly'].includes(page)) ? 'page' : undefined}>{n}</a>)}</nav>
     {me.admin && <Alerts />}
-    {page === 'inquiries' && me.admin && <Inquiries />}{page === 'people' && <People />}{page === 'settings' && <Settings />}{page === 'overview' && <Overview />}{page === 'learners' && <Learners />}{page === 'learner' && id && <Learner key={id} code={id} />}{page === 'assessment' && id && <Session key={id} id={Number(id)} admin={me.admin} />}{page === 'live' && id && <Live key={id} id={Number(id)} />}{page === 'report' && id && <ReportReview key={id} id={Number(id)} />}{page === 'monthly' && id && <Monthly key={id} id={Number(id)} />}{page === 'questions' && <Coverage />}{page === 'review' && <Review />}{page === 'cleanup' && <Cleanup />}{page === 'sign-in' && <Devices />}
+    {page === 'inquiries' && me.admin && <Inquiries />}{page === 'privacy' && me.admin && <StaffPrivacy />}{page === 'people' && <People />}{page === 'settings' && <Settings />}{page === 'overview' && <Overview />}{page === 'learners' && <Learners />}{page === 'learner' && id && <Learner key={id} code={id} />}{page === 'assessment' && id && <Session key={id} id={Number(id)} admin={me.admin} />}{page === 'live' && id && <Live key={id} id={Number(id)} />}{page === 'report' && id && <ReportReview key={id} id={Number(id)} />}{page === 'monthly' && id && <Monthly key={id} id={Number(id)} />}{page === 'questions' && <Coverage />}{page === 'review' && <Review />}{page === 'cleanup' && <Cleanup />}{page === 'sign-in' && <Devices />}
   </Shell>;
 }
 /** Checks every 15 seconds while the dashboard is open, so a finished assessment is seen at once. */

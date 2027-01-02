@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, call } from './api';
+import { Words, usePolicy } from './Policies';
 import { API_URL } from './settings';
 import { Alert, Field, Heading, Loading, Shell } from './ui';
 import { Passage, Picture, spoken, type PassageText } from './passage';
@@ -10,6 +11,7 @@ import { MathText, ShapeIcon, Visual } from './visuals';
 const KEY = 'avibog-assessment';
 export const keepToken = (t: string) => sessionStorage.setItem(KEY, t);
 interface Q { firstName: string; grade: number; itemId: number; number: number; section: string; suggestBreak: boolean; again?: number; enoughForNow?: boolean; timer?: { usedMinutes: number; minutes: number; limit: boolean }; question: { prompt: string; format: 'choice' | 'number' | 'order' | 'multi' | 'word' | 'text'; choices?: string[]; visual?: any; unit?: string; hint?: string; passage?: PassageText; pictures?: 'sounds' | 'named'; aloud?: 'all' | 'question' } }
+const TOLD = 'avibog-told'; // the note for children was shown in this tab
 const RESTED = 'avibog-rested'; // the offer to rest after the suggested time was made once
 const DRAFT = 'avibog-draft'; // the answer in progress, in this tab only, so a refresh or a lost connection does not lose it
 const draft = { keep: (item: number, v: string | string[]) => { try { sessionStorage.setItem(DRAFT, JSON.stringify({ item, v })); } catch { /* the answer stays on the screen */ } }, clear: () => sessionStorage.removeItem(DRAFT), read: (item: number): string | string[] | null => { try { const d = JSON.parse(sessionStorage.getItem(DRAFT) ?? 'null'); return d?.item === item && d.v?.length ? d.v : null; } catch { return null; } } };
@@ -17,7 +19,13 @@ type Saving = '' | 'editing' | 'saving' | 'offline' | 'failed' | 'recovered';
 const SAYS: Record<Exclude<Saving, ''>, string> = { editing: 'Not saved yet. Choose “Save my answer” when you are ready.', saving: 'Saving your answer…', offline: 'No connection. This answer is not saved yet. It is kept on this page, and we will send it as soon as the connection is back. Please keep this page open.', failed: 'This answer is not saved yet. It is still on this page. Please choose “Try again”.', recovered: 'We found the answer you had started. It is not saved yet. Please check it, then save it.' };
 const SHAPES = ['circle', 'square', 'triangle', 'star', 'rectangle', 'hexagon'];
 
+/** Before the first question: why we ask, what is saved and who sees it, in a child's words. */
 export function Assess() {
+  const [told, setTold] = useState(() => !sessionStorage.getItem(KEY) || !!sessionStorage.getItem(TOLD)), t = usePolicy('child_notice');
+  if (told) return <Work />; if (!t) return <Shell quiet><Loading /></Shell>;
+  return <Shell quiet><Heading>Hello! Before you start</Heading><section className="card"><Words text={t.body} /></section><button className="btn big" onClick={() => { sessionStorage.setItem(TOLD, '1'); setTold(true); }}>I am ready</button><p className="note">For the grown-up: please read this aloud to a younger child.</p></Shell>;
+}
+function Work() {
   const [token, setToken] = useState(() => sessionStorage.getItem(KEY)), [half, setHalf] = useState<{ token: string; finished: string; next: string } | null>(null);
   const [q, setQ] = useState<Q | null>(null), [view, setView] = useState<'load' | 'ask' | 'saved' | 'break' | 'enough' | 'again' | 'end' | 'help' | 'half' | 'thanks' | 'lost'>('load');
   const [val, setVal] = useState<string | string[]>(''), [helped, setHelped] = useState(false), [heard, setHeard] = useState(false), [left, setLeft] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [change, setChange] = useState(false), [name, setName] = useState(''), [answered, setAnswered] = useState(0), [saving, setSaving] = useState<Saving>(''), [savedAt, setSavedAt] = useState(''), [told, setTold] = useState('');
@@ -50,7 +58,7 @@ export function Assess() {
   if (view === 'lost') return <Shell><Heading>Let’s find your place</Heading><p>{err || 'This page has no assessment open.'}</p><p>Every answer that showed “Saved” is with us. An answer that was not saved yet may be back when you carry on in this same tab. A parent or guardian can confirm their email address to carry on.</p><a className="btn big" href="#/start">Continue</a></Shell>;
   if (view === 'load' || (busy && !q)) return <Shell quiet>{err ? <><Alert>{err}</Alert><button className="btn" onClick={() => load()}>Try again</button></> : <Loading what="Getting your next question" />}</Shell>;
   if (view === 'thanks') return <Shell><Heading>Thank you. The assessment has been received.</Heading><p>All answers are safely saved. An Avibog Nest educator will review them, and a report will follow by email once that review is complete.</p>{left && <p><b>{left} is still waiting.</b> Do it whenever it suits your child. Choose Start Assessment on our website and confirm the same email address.</p>}<p><b>Understanding first. Confidence always.</b></p><a className="btn" href="../index.html">Back to the website</a></Shell>;
-  if (view === 'help') return <Help name={name} token={token!} done={() => { sessionStorage.removeItem(KEY); sessionStorage.removeItem(RESTED); clock.clear(); setView('thanks'); }} lost={fail} />;
+  if (view === 'help') return <Help name={name} token={token!} done={() => { sessionStorage.removeItem(KEY); sessionStorage.removeItem(RESTED); sessionStorage.removeItem(TOLD); clock.clear(); setView('thanks'); }} lost={fail} />;
   if (view === 'half' && half) return <Shell quiet><Heading>You finished the first half{name && `, ${name}`}.</Heading><p>{half.finished} is saved. The second half is {half.next}. Have a rest first if you like.</p><div className="stack"><button className="btn big" onClick={() => { keepToken(half.token); setQ(null); setView('load'); offered.current = 0; looking.current = false; sessionStorage.removeItem(RESTED); setToken(half.token); }}>Start {half.next}</button><button className="btn alt" onClick={() => { setLeft(half.next); setView('help'); }}>Send {half.finished} now and do {half.next} another day</button></div><p className="note">You can also close this page and come back later for both. Nothing is lost. A parent or guardian confirms the same email address to carry on.</p></Shell>;
   if (view === 'break') return <Shell quiet><Heading>{young && answered > 0 ? 'One part done. Time for a rest!' : 'Time for a rest?'}</Heading><Alert>{err}</Alert><p>Everything so far is saved. Stretch, have a drink, and come back when you are ready.</p>{young && <p className="note">For the grown-up: short parts work best at this age. You can do the next part later today or on another day. Breaks do not use up any time.</p>}<div className="stack"><button className="btn big" disabled={busy} onClick={() => load()}>I’m ready to carry on</button><button className="btn alt" onClick={() => setView('end')}>Finish for today</button></div></Shell>;
   if (view === 'enough') return <Shell quiet><Heading>You have done a good amount for today{name && `, ${name}`}.</Heading><Alert>{err}</Alert><p>This is a good place to rest. Everything is saved, and there is no rush. You can carry on now or on another day.</p><div className="stack"><button className="btn big" onClick={() => setView('end')}>Rest for today</button><button className="btn alt" disabled={busy} onClick={() => load()}>I would like to carry on</button></div></Shell>;

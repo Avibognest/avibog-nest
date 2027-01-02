@@ -1,0 +1,93 @@
+[
+ {
+  "code": "privacy",
+  "title": "Privacy Policy",
+  "short": "What we collect, why, who sees it and how long we keep it.",
+  "updated": "2027-01-02",
+  "history": [
+   [
+    "Draft, January 2, 2027",
+    "First draft, for review by Avibog Nest and by a lawyer."
+   ]
+  ],
+  "body": "This policy explains how Avibog Nest Educational Services handles personal information in the Avibog Nest Learning Diagnostic. Our Children’s Privacy and Data Protection Policy gives more detail about children.\n\n## Who we are\nAvibog Nest Educational Services\nEmail: avibognest@gmail.com\nWhatsApp: +1 770 580 9498\nWebsite: https://avibognest.github.io/avibog-nest/\n[To add: registered business name, if different, and postal address. United States rules for children’s privacy ask for both.]\n\n## What we collect from parents and guardians\n- Your full name and email address. A phone number only if you choose to give one.\n- Your consent, how it was verified, and the date.\n- What you write to us in the form, in a request or in an email.\n\n## What we collect about your child\n- First name, age, grade and the point in the school year.\n- What you choose to tell us about learning, topics taught, earlier tutoring and support your child normally uses. Please do not include medical details.\n- Curriculum, country and region, only if you choose to give them.\n- Answers, results and how the assessment was worked through, such as time used, breaks and skipped questions.\n\nWe do not ask for your child’s last name, date of birth, home address, school address, email, phone number, photo, voice recording, fingerprint or face image, exact location or any government number.\n\n## How we use it\n- To confirm that a parent or guardian agreed.\n- To choose suitable questions, score answers and prepare a report that an educator reviews.\n- To plan teaching and follow progress, if your child is enrolled.\n- To answer you, and to keep the service safe.\n\nWe do not sell personal information. We do not use it for advertising, and we do not build a profile of your child for any purpose other than education.\n\n## How automatic steps are used\nWritten rules choose the next question, adjust the difficulty, score answers, suggest skill gaps and draft recommendations. No artificial intelligence service receives your child’s information. An educator reviews every report before it is sent. You can ask a person to look at a result again.\n\n## Who sees it\n- The owner and administrators of Avibog Nest who need it for their work.\n- A tutor, only for children assigned to that tutor.\n- You, for your own child.\n\n## Companies that help us run the service\n- Supabase stores the records in the United States.\n- GitHub shows the web pages. It receives the internet address of the device, as every website does. It receives no learner record.\n- Our email service sends codes and messages. It receives your name, your email address and the text of the message. [To add: name of the email service, when one is chosen.]\n- Google provides our mailbox, if you write to us.\n\nThese companies may use the information only to provide their service to us. We do not give your child’s information to anyone else, unless a law requires it or a child’s safety depends on it.\n\n## Cookies and information on your device\nThe diagnostic application uses no cookies, no advertising, no visitor statistics and no social media tracking. While a page is open, the browser tab keeps a temporary key and the answer being typed, so that a lost connection does not lose work. Closing the tab removes them. To protect the service, we count how often a form is sent, using a scrambled form of the internet address that we cannot turn back.\nOur public website for adults is separate. It shows reviews through a service called Elfsight and uses letter styles from Google, and both receive technical information about the visitor’s device.\n\n## How long we keep it\nOur Data Retention and Deletion Policy lists the periods. We do not keep children’s information forever.\n\n## How we protect it\nRecords are sent and stored in encrypted form. Staff sign in with a password and a second step. Access depends on the role, and each opening of a record is logged. A report opens only with a private link and a code sent to your confirmed email address. No system is perfectly safe. If something goes wrong that affects you, we will tell you as the law requires.\n\n## Your choices\nYou may see, copy, correct or delete your child’s information, take back your consent, refuse further collection or use, ask a question, or ask for a person to review a result. Use the privacy page in the application, or write to avibognest@gmail.com. We will check that you are the parent or guardian, without asking for more than we need. Some places give you further rights, and we respect them where they apply.\n\n## Changes\nWe list every version at the end of this page. If a change is important for your child’s information, we ask for your consent again before the change applies to your child."
+ },
+ {
+  "code": "children",
+  "title": "Children’s Privacy and Data Protection Policy",
+  "short": "Our promises about children’s information.",
+  "updated": "2027-01-02",
+  "history": [
+   [
+    "Draft, January 2, 2027",
+    "First draft, for review by Avibog Nest and by a lawyer."
+   ]
+  ],
+  "body": "This policy is the notice for parents about information from children in the Avibog Nest Learning Diagnostic, from Kindergarten to Grade 8.\n\n## Who is responsible\nAvibog Nest Educational Services\nEmail: avibognest@gmail.com\nWhatsApp: +1 770 580 9498\nWebsite: https://avibognest.github.io/avibog-nest/\n[To add: postal address.]\n\n## A parent decides first\nWe ask for verified consent from a parent or legal guardian for every child, whatever the child’s age. In the United States the law asks for this for children under 13. Before you consent we ask only for your name, your email address and your child’s first name, so that we can send you this notice and record your answer. If you do not complete the consent, we delete these details. The period is in our Data Retention and Deletion Policy.\nA child cannot create an account, and we never ask a child for contact details.\n\n## What we collect from your child during the assessment\n- Answers, and whether each one was correct.\n- Questions tried, skipped or marked “not learned yet”.\n- Working time, time for each question, breaks and interruptions.\n- Unusually quick answers and longer thinking time.\n- Progress through the levels of difficulty, and whether the assessment was finished.\n- Whether an adult helped or read a question aloud.\n- Short writing, when a writing task is given.\n\nYour child cannot make any information public in the application.\n\n## Why we collect it\nOnly to understand what your child knows, to prepare the next question, to write a report that a person reviews, to plan teaching and to follow progress.\n\n## What these observations do not mean\nTime, skipped questions, mistakes and breaks are observations about one assessment. They never decide a result on their own. We do not use them to judge intelligence, effort, motivation or honesty, to suggest a learning disability, attention difficulty or emotional condition, or to judge a family.\n\n## Who receives it\nOnly the people and companies named in our Privacy Policy. We do not disclose children’s information to third parties for their own use. There is no advertising, no social media, no selling and no use for training artificial intelligence.\n\n## The technical key\nWhile your child works, a temporary key in the browser tab connects the answers to the right assessment. It is used only for this. It cannot be used to contact your child, to follow your child on other websites or to build a profile, and it ends when the tab is closed or the assessment is sent.\n\n## Your rights\n- See what we hold about your child, and receive a copy.\n- Ask us to correct or delete it.\n- Take back your consent, or refuse any further collection or use.\n- Ask for an explanation, or for a person to review a recommendation.\n\nUse the privacy page in the application, or write to avibognest@gmail.com. If you take back your consent or ask for deletion, your child cannot continue with the parts that need the information. We will never ask for more information than an activity needs.\n\n## How long we keep it\nOur Data Retention and Deletion Policy is part of this notice."
+ },
+ {
+  "code": "consent",
+  "title": "Parental Consent Agreement",
+  "short": "What you agree to before your child begins.",
+  "updated": "2027-01-02",
+  "history": [
+   [
+    "Draft, January 2, 2027",
+    "First draft, for review by Avibog Nest and by a lawyer."
+   ]
+  ],
+  "body": "Please read this before you agree. You can save or print it. You are free to say no.\n\n## What the assessment is\nIt is an informal educational assessment in Mathematics, English Language Arts or both. It helps us see what your child understands and what to practice next. It is not a standardized test, and it is not a medical or psychological diagnosis.\n\n## What we record\n- Your child’s first name, age, grade and what you choose to tell us about learning.\n- Answers, correct and incorrect, and scores.\n- Results for each skill, and progress through the levels of difficulty.\n- Questions tried and questions skipped.\n- Working time, time for each question, breaks and interruptions.\n- Unusually quick answers and longer thinking time.\n- Whether the assessment was finished.\n- Educational recommendations.\n\n## Why we need it\nWe use it to find academic needs, follow learning progress and support educational recommendations. Without the answers and the grade we cannot prepare a useful report. Written rules choose the questions and draft the report. An educator reviews the report before you receive it.\n\n## Who sees it\nAuthorized Avibog Nest staff, and you. Companies that store or send information for us may use it only for that. We do not disclose your child’s information to anyone else for their own purposes, so we do not ask you to agree to that.\n\n## How long we keep it\nThe periods are in our Data Retention and Deletion Policy. You can ask us to delete your child’s record earlier.\n\n## Your rights\n- You may ask to see your child’s information, and for a copy.\n- You may ask for corrections or deletion.\n- You may take back this consent at any time.\n- You may refuse any further collection or use of your child’s information.\n\nUse the privacy page in the application, or write to avibognest@gmail.com. If you take back your consent, your child cannot continue an assessment or receive reports that need the information. What was done before stays lawful, and you can still ask us to delete it.\n\n## How we check that you are the parent\nAn agreement on a web page is not enough. After you agree, we ask you to complete one more step, which the page explains. Your child cannot begin before this step is complete.\n\n## If we change something important\nWe will ask for your consent again."
+ },
+ {
+  "code": "retention",
+  "title": "Data Retention and Deletion Policy",
+  "short": "How long each kind of record is kept, and how it is deleted.",
+  "updated": "2027-01-02",
+  "history": [
+   [
+    "Draft, January 2, 2027",
+    "First draft, for review by Avibog Nest and by a lawyer."
+   ]
+  ],
+  "body": "We keep children’s information only as long as it is needed for the purpose it was collected for. These periods are proposals until Avibog Nest approves them.\n\n## Periods\n- Consent that was never verified: 14 days. Purpose: to let you complete the check.\n- Unfinished assessment: 30 days after the last activity. Purpose: to let your child continue.\n- Completed assessment, when your child does not enroll: 12 months. Purpose: to answer questions and compare a later assessment.\n- Records of a child in tutoring: during the enrollment, and up to 12 months afterwards. Purpose: to teach, and to show progress.\n- Time used for each question: 90 days. Purpose: to prepare and review the report. [To add: your decision, because the system cannot remove these times separately yet.]\n- Activity log: 90 days. Purpose: to see who opened or changed a record. [To add: your decision, because the log is permanent today.]\n- Short proof of consent, without names, after a record was deleted: 3 years. Purpose: to show that the consent rules were followed.\n- Website inquiry that did not lead to an assessment: 6 months. Purpose: to answer you.\n- Backups: 35 days. Purpose: to restore the service after a fault.\n- Codes by email stop working after 15 minutes. Private report links stop working after 30 days.\n\n## How deletion works\nWhen a record is deleted, we remove the profile, answers, results, reports, plans, messages and links from the database. Parents have no password account, and the application stores no files about a child, so there is nothing of that kind to remove. Your contact details are deleted too, if no other child of yours is with us. We also delete messages in our mailbox and ask our service companies to delete their copies.\nA backup cannot be changed. It is replaced when its period ends. If we ever have to restore a backup, we delete the same records again before the service is used.\n\n## What we may keep\nWe keep only what a law requires, or what is needed to settle a dispute, and only for that time. We keep the number and dates of your request, without your child’s name.\n\n## How to ask\nUse the privacy page in the application, or write to avibognest@gmail.com. We plan to answer within 30 days."
+ },
+ {
+  "code": "terms",
+  "title": "Terms of Use",
+  "short": "The rules for using the diagnostic.",
+  "updated": "2027-01-02",
+  "history": [
+   [
+    "Draft, January 2, 2027",
+    "First draft, for review by Avibog Nest and by a lawyer."
+   ]
+  ],
+  "body": "These terms apply to the Avibog Nest Learning Diagnostic.\n\n## Who may use it\nA parent or legal guardian starts and controls the assessment. A child may use it only after the parent or guardian has given verified consent.\n\n## What the service is\nIt is an informal educational assessment. It is not a standardized test, a school grade, a medical or psychological diagnosis, or a promise of a particular result. A report describes what one assessment showed on one day.\n\n## What we ask of you\n- Give correct information about yourself and your child’s age and grade.\n- Let your child answer without being given the answers, and tell us when you helped.\n- Keep codes and private links to yourself.\n- Do not copy, publish or sell the questions, and do not try to open records that are not yours.\n\n## Our content\nThe questions, texts, pictures and reports belong to Avibog Nest or are used with permission. You may use your child’s report for your family and share it with a teacher or another person who supports your child.\n\n## Changes and interruptions\nWe may improve, pause or end the service. Answers that show “Saved” are kept as our Data Retention and Deletion Policy describes.\n\n## Tutoring is separate\nAn assessment does not create a tutoring agreement. Tutoring, schedules and tuition are agreed with you separately.\n\n## Responsibility and law\n[To add after legal advice: limits of responsibility, governing law and how disputes are settled.]\n\n## Contact\nAvibog Nest Educational Services\nEmail: avibognest@gmail.com\nWhatsApp: +1 770 580 9498\nWebsite: https://avibognest.github.io/avibog-nest/"
+ },
+ {
+  "code": "refund",
+  "title": "Refund Policy",
+  "short": "Only needed if a paid assessment or product is offered.",
+  "updated": "2027-01-02",
+  "history": [
+   [
+    "Draft, January 2, 2027",
+    "First draft, for review by Avibog Nest and by a lawyer."
+   ]
+  ],
+  "body": "The Avibog Nest Learning Diagnostic does not take payments, and no paid assessment or product is connected to it. This page is a draft and is needed only if a paid assessment or product is offered later.\n\n## Decisions that are needed first\n- [To add: what is sold, and through which service.]\n- [To add: until when a parent can ask for a refund, and for which reasons.]\n- [To add: what happens when an assessment was started but not finished.]\n\n## What will not change\nA parent can always ask for their child’s information to be deleted, with or without a refund. The payment service will never receive a child’s answers, results or reports.\n\n## Contact\nAvibog Nest Educational Services\nEmail: avibognest@gmail.com\nWhatsApp: +1 770 580 9498\nWebsite: https://avibognest.github.io/avibog-nest/"
+ },
+ {
+  "code": "child_notice",
+  "title": "For you, the learner",
+  "short": "A short note for children, in simple words.",
+  "updated": "2027-01-02",
+  "history": [
+   [
+    "Draft, January 2, 2027",
+    "First draft, for review by Avibog Nest and by a lawyer."
+   ]
+  ],
+  "body": "## Why am I doing this?\nThese questions help us see what you already know and what you can practice next. This is not a race.\n\n## What do you write down?\nWe save your answers. We also save some things about how you work, like how long a question took or when you had a rest. This helps your teacher help you.\n\n## Who can see it?\nOnly your parent or guardian and the people at Avibog Nest who help you learn. We keep it private.\n\n## What if I make a mistake?\nThat is fine. Everybody makes mistakes when they learn. You can skip a question, and you can take a break.\n\n## What if I need help?\nAsk your parent, your guardian or your teacher. You can stop at any time.\n\nUnderstanding first. Confidence always."
+ }
+]
